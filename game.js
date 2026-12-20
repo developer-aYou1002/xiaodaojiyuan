@@ -30,8 +30,9 @@ function outfit(){
  return available(chosen)?chosen:cast.captain
 }
 let hero=outfit()
-function save(){s.version=2;s.zoom=zoom;storage.write(mode,JSON.stringify(s,(_,v)=>typeof v==='bigint'?String(v):v))}
-window.addEventListener('pagehide',save)
+function save(now=Date.now()){
+ if(sleeping)return
+ s.savedAt=now;s.version=3;s.zoom=zoom;storage.write(mode,JSON.stringify(s,(_,v)=>typeof v==='bigint'?String(v):v))}
 setInterval(save,2000)
 function enableAudio(){
  if(sound&&window.AudioContext){audio??=new AudioContext();if(audio.state==='suspended')audio.resume()}
@@ -337,7 +338,7 @@ function pause(){
 }
 function options(){
  const other=mode==='demo'?'标准':'快速'
- show('小岛纪元 · 设置','<p>WASD / 方向键 / 点击地面移动，靠近资源自动采集<br>滚轮缩放，空格暂停，点击岛名查看海图</p><p>当前为'+(mode==='demo'?'快速试玩 · 价格约为标准的 1/8':'标准价格')+'<br>两种模式自动分别存档，退出后停止生产。</p>',[
+ show('小岛纪元 · 设置','<p>WASD / 方向键 / 点击地面移动，靠近资源自动采集<br>滚轮缩放，空格暂停，点击岛名查看海图</p><p>当前为'+(mode==='demo'?'快速试玩 · 价格约为标准的 1/8':'标准价格')+'<br>两种模式自动分别存档，离线按 1 倍自动生产，最多 8 小时。</p>',[
  ['航海日志',logbook],['操控与反馈',feedback],
  ['运镜 '+(storage.read('motion')==='off'?'关':'开'),()=>{storage.write('motion',storage.read('motion')==='off'?'on':'off');options()}],
  ['换装 · '+hero.name,wardrobe],
@@ -389,6 +390,8 @@ canvas.onpointerdown=e=>{
 canvas.onwheel=e=>{e.preventDefault();zoom=Math.max(1,Math.min(2.4,zoom-Math.sign(e.deltaY)*.2))}
 let previous,paint=0
 function loop(t){
+ if(sleeping){requestAnimationFrame(loop);return}
+ reportAway()
  const dt=previous?Math.min(.25,(t-previous)/1000):0;previous=t
  if(!modal.open){
   let left=dt*speed

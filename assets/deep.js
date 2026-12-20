@@ -16,6 +16,9 @@ function fleetIncome(){
  const t=s.tiers||0
  return 2n*10n**32n*BigInt(bonus())*(s.sector===1?3n:2n)/2n*10n**BigInt(t*3)*BigInt(networkUnits())/5n
 }
+function fleetRate(){
+ return fleetIncome()+BigInt(Math.floor(passive()-colonyRate()))
+}
 function totalDisplay(extra=0){
  if(!s.independent){
   const rate=passive()+extra
@@ -44,8 +47,7 @@ function deposit(dt){
  fractions+=dt*1e6
  const ticks=Math.floor(fractions)
  fractions-=ticks
- const base=BigInt(Math.floor(passive()-colonyRate()))
- s.gold+=(fleetIncome()+base)*BigInt(ticks)/1000000n
+ s.gold+=fleetRate()*BigInt(ticks)/1000000n
  if(s.autoFleet&&s.gold>=expansion().cost)deploy()
 }
 function constellation(){

@@ -26,8 +26,19 @@ final class Game: NSObject, NSApplicationDelegate, WKNavigationDelegate {
         if testing {
             DispatchQueue.main.asyncAfter(deadline: .now() + 40) { exit(2) }
         } else {
+            let center = NSWorkspace.shared.notificationCenter
+            center.addObserver(self, selector: #selector(sleepGame), name: NSWorkspace.willSleepNotification, object: nil)
+            center.addObserver(self, selector: #selector(wakeGame), name: NSWorkspace.didWakeNotification, object: nil)
             app.activate(ignoringOtherApps: true)
         }
+    }
+
+    @objc func sleepGame(_ notification: Notification) {
+        web.evaluateJavaScript("suspend()")
+    }
+
+    @objc func wakeGame(_ notification: Notification) {
+        web.evaluateJavaScript("resume()")
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }

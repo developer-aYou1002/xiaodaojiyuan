@@ -73,5 +73,12 @@
   check(networkUnits()===6+k,'跨岛联建')
  }
  check(fleetIncome()*5n===baseFleet*11n,'远征加成精度')
+ const now=Date.now(),balance=s.gold,rate=fleetRate()
+ save(now-9*3600000)
+ check(settleAway(now)===rate*28800n,'八小时封顶')
+ settleAway(now)
+ check(BigInt(load().gold)===balance+rate*28800n,'离线入账只算一次')
+ delete s.savedAt
+ check(!settleAway(now),'旧存档不追溯')
  return '全程通过 · '+totalDisplay()+'/秒'
 })()
