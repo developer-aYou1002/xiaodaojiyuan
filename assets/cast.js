@@ -4,8 +4,8 @@ const cast = {
   anchors:[[.56,.91],[.49,.90],[.52,.90],[.40,.90]]},
  keeper:{name:'初代守灯人',file:'sprites',grid:4,first:4,size:69,
   anchors:[[.5,.91],[.5,.91],[.5,.91],[.38,.91]]},
- worker:{name:'岛民',file:'sprites',grid:4,first:4,size:56,
-  anchors:[[.5,.91],[.5,.91],[.5,.91],[.36,.91]]}
+ worker:{name:'岛民',file:'characters/worker',grid:2,first:0,size:61,
+  anchors:[[.55,.91],[.5,.91],[.51,.90],[.34,.90]]}
 }
 function drawCharacter(def,pose){
  const image=pictures[art.indexOf(def.file)]

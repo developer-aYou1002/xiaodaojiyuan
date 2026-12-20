@@ -243,7 +243,10 @@ function actor(x,y,worker=0){
  ellipse(x,y,worker?17:21,6,'#12262b77')
  ctx.save();ctx.translate(x,y)
  ctx.scale(worker?(worker%2?1:-1):face,1)
- if(worker)ctx.filter='hue-rotate(180deg) saturate(.85)'
+ if(worker&&atk<.16){
+  ctx.fillStyle=s.island?'#92eeff':'#ffda76'
+  for(let j=1;j<4;j++)ctx.fillRect(29+atk*j*51,-18-j*atk*64,5,4)
+ }
  drawCharacter(worker?cast.worker:hero,frame-4)
  ctx.restore()
 }
@@ -296,7 +299,7 @@ function draw(){
  if(destination)ellipse(destination.x,destination.y,10,5,'#ffffffa6')
  const objs=lands[s.island].slice()
  objs.push({x:s.x,y:s.y,person:0})
- const jobs=[[670,456],[378,361],[912,364]]
+ const jobs=[[669,457],[464,362],[928,365]]
  jobs.slice(0,producers(s.island)).forEach(([x,y],i)=>objs.push({x,y,person:i+1}))
  objs.sort((a,b)=>a.y-b.y).forEach(o=>o.person===undefined?resource(o):actor(o.x,o.y,o.person))
  effects();ctx.restore()
