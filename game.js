@@ -4,7 +4,7 @@ const W=1672,H=941,fmt=n=>n>=1e6?n.toExponential(2).replace('e+','e'):Math.floor
 function fit(){stage.style.transform='translate(-50%,-50%) scale('+Math.min(innerWidth/W,innerHeight/H)+')'}
 fit()
 window.onresize=fit
-const art=[...new Set(['forest','mine','sprites','biomes','industry',...Object.values(cast).map(d=>d.file)])]
+const art=[...new Set(['forest','mine','sprites','biomes','industry','night',...Object.values(cast).map(d=>d.file)])]
 const pictures=art.map(name=>{let i=new Image();i.src=window.artData?.[name]||'assets/'+name+'.png';return i})
 document.documentElement.style.setProperty('--world','url('+pictures[4].src+')')
 const storage={
@@ -67,7 +67,7 @@ function autoRate(island){
  const units=[(1+s.eff)*(1+s.camp),1,3,4,6,10][island]
  return lineMultiplier(island,0)*lineMultiplier(island,1)*2.5**ranks()[1]*producers(island)*units*priceOf(island)*(1+s.drill)*bonus()*(s.powerGrid?3:1)*(s.prism?1.2:1)
 }
-const passive=()=>regions.reduce((n,_,i)=>n+autoRate(i),0)
+const passive=()=>skyRate()+regions.reduce((n,_,i)=>n+autoRate(i),0)
 const history=[]
 function move(dt){
  let dx=+keys.has('d')-keys.has('a'),dy=+keys.has('s')-keys.has('w')
@@ -101,8 +101,9 @@ function hit(t){
 }
 let cooldown=.65,attack=0,pending=[]
 function tick(dt){
- time+=dt;move(dt)
- s.gold+=passive()*dt;automate(dt)
+ time+=dt;if(!s.space)move(dt)
+ s.gold+=passive()*dt;automate(dt);stellarUpdate(dt)
+ if(s.space)return
  for(const t of lands[s.island])t.dead=Math.max(0,t.dead-dt)
  cooldown=Math.max(0,cooldown-dt);attack=Math.max(0,attack-dt)
  if(pending.length&&attack<=.21){
@@ -132,7 +133,7 @@ const steps=[
 ]
 function actions(){
  const result=[]
- for(const [k,name,base,icon,desc] of steps){
+ for(const [k,name,base,icon,desc] of (s.space?[]:steps)){
   const done=k==='workers'?s.workers>=3:!!s[k]
   const cost=k==='workers'?[1200,1800,2880,0][s.workers]:base
   const title=k==='workers'?'工人 '+s.workers+'/3':name
@@ -147,6 +148,7 @@ function actions(){
 }
 function travel(i){
  if(i&&!s[gates[i]])return
+ s.space=false
  if(i===s.island){zoom=1;return}
  s.island=i;s.x=465;s.y=492;zoom=1;particles=[];history.length=0
  attack=0;pending=[];cooldown=.5;destination=null;keys.clear();save()
@@ -155,13 +157,19 @@ function travel(i){
 function buy(key){
  const a=actions().find(v=>v.k===key)
  if(!a||a.done)return
- if(s.gold+1e-6<a.cost)return toast('还差 '+Math.ceil(a.cost-s.gold)+' 金币 · '+a.desc)
+ if(key==='authorize'){
+  s.authorize=+!s.authorize;save();refresh()
+  return toast(s.authorize?'达到自给标准后自动出航':'已取消授权')
+ }
+ if(s.gold+1e-6<a.cost)return toast('还差 '+fmt(Math.ceil(a.cost-s.gold))+' 金币 · '+a.desc)
+ if(key==='colony')return newSector(a.cost)
  s.gold=Math.max(0,s.gold-a.cost);s[key]=(s[key]||0)+1;if(key==='point')s.ranks=[1,0,0];save();tone(880,.2)
  toast(a.title.split(' ')[0]+' · '+a.desc)
  if(gates.includes(key))travel(gates.indexOf(key))
  if(key==='workers'&&s.workers===1)toast('第一位工人加入！停手也有收入了')
  if(key==='drill')toast('钻机启动！两岛自动收入翻倍，获得 1 文明点')
  if(key==='point')finish()
+ if(key==='orbit')viewSky()
  refresh()
 }
 function icon(n){
@@ -183,11 +191,12 @@ function refresh(){
  $('#rate').textContent='+'+fmt(recent+passive())+'/秒'
  $('#place').style.left=($('#wallet').offsetWidth+34)+'px'
  $('#wallet').title='工人自动 +'+fmt(passive())+'/秒 · 个人近 5 秒平均 +'+recent.toFixed(1)+'/秒'
- $('#place b').textContent=regions[s.island]
- const pct=next?.cost?Math.min(1,s.gold/next.cost):1
+ $('#place b').textContent=s.space?'星图':regions[s.island]
+ const availableGold=next?.k==='authorize'?Math.min(s.gold,s.local):s.gold
+ const pct=next?.cost?Math.min(1,availableGold/next.cost):1
  currentGoal=next?.k||'map'
  $('#goalTitle').textContent=next?(pct>=1?'立即购买 · ':'')+next.title:(s.point?'群岛海图':'海图 · 前往矿石岛')
- $('#cost').textContent=next?.cost?fmt(s.gold)+' / '+fmt(next.cost):next?'1 文明点':'查看海图'
+ $('#cost').textContent=next?.cost?fmt(availableGold)+' / '+fmt(next.cost):next?'1 文明点':'查看海图'
  $('.track div').style.width=pct*100+'%'
  $('#goal').classList.toggle('ready',pct>=1)
  $('#hint').hidden=time>14||!!s.power
@@ -269,6 +278,7 @@ function camera(){
  return [Math.min(0,Math.max(W*(1-zoom),W/2-s.x*zoom)),Math.min(0,Math.max(H*(1-zoom),H/2-s.y*zoom))]
 }
 function draw(){
+ if(s.space)return drawSky()
  ctx.save();ctx.translate(...camera());ctx.scale(zoom,zoom)
  backdrop(ctx,s.island,W,H)
  ambience()
@@ -335,6 +345,7 @@ window.onkeydown=e=>{
 window.onkeyup=e=>keys.delete(key(e))
 window.onblur=()=>{keys.clear();save()}
 canvas.onpointerdown=e=>{
+ if(s.space)return map()
  const rect=canvas.getBoundingClientRect(),[cx,cy]=camera()
  const x=((e.clientX-rect.left)*W/rect.width-cx)/zoom,y=((e.clientY-rect.top)*H/rect.height-cy)/zoom
  const target=lands[s.island].find(t=>!t.dead&&Math.abs(t.x-x)<36&&y<t.y&&t.y-y<t.size*.85)
@@ -353,7 +364,7 @@ function loop(t){
  const dt=previous?Math.min(.25,(t-previous)/1000):0;previous=t
  if(!modal.open){
   let left=dt*speed
-  while(left>0){const n=Math.min(left,.033);tick(n);left-=n}
+  while(left>0&&!modal.open){const n=Math.min(left,.033);tick(n);left-=n}
   if(t-paint>100){refresh();paint=t}
   draw()
  }

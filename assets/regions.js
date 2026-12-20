@@ -10,11 +10,16 @@ const projects=[
  ['energy','远航能源岛',18000000,18,'解锁能量晶核','mint'],
  ['crew','架设风机',4600000,21,'每秒凝聚 6 枚晶核','energy'],
  ['powerGrid','五岛通电',165000000,18,'所有自动单位 ×3','crew'],
- ['industry','建设工业港',1200000000,20,'启用机械生产','powerGrid']
+ ['industry','建设工业港',1200000000,20,'启用机械生产','powerGrid'],
+ ['factory','无人制造',6e10,20,'开启全球工业','industry'],
+ ['launch','海岸发射场',6e13,22,'组装火箭','factory'],
+ ['orbit','火箭升空',8e16,24,'进入母星轨道','launch'],
+ ['shipyard','轨道船坞',8e21,23,'组建开拓舰队','orbit'],
+ ['colony','建立殖民地',8e26,25,'选择目标星系','shipyard']
 ]
 function nextProject(){
  const row=projects.find(([key,,,,,needs])=>!s[key]&&s[needs])
- if(!row)return
+ if(!row)return spaceGoal()
  const [k,title,price,icon,desc]=row
  return {k,title,cost:Math.ceil(price/(mode==='demo'?8:1)),icon,desc}
 }
@@ -38,6 +43,7 @@ function chart(){
   const unlocked=!i||s[gates[i]]
   return ['<canvas width="220" height="124"></canvas>'+name+'<small>'+(unlocked?'自动 +'+fmt(autoRate(i))+'/秒':'未开通')+'</small>',unlocked?()=>travel(i):null,s.island===i?'primary':'']
  })
+ if(s.orbit)rows.push(['进入星图',viewSky,'primary'])
  show('群岛海图','<p>选择岛屿 · 自动收入 +'+fmt(passive())+'/秒</p>',[...rows,['返回',()=>{}]])
  modal.querySelectorAll('canvas').forEach((c,i)=>backdrop(c.getContext('2d'),i,c.width,c.height))
 }
