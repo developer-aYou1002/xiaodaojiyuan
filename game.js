@@ -152,6 +152,7 @@ function actions(){
  return result
 }
 function travel(i){
+ skipShot()
  if(i&&!s[gates[i]])return
  s.space=false
  if(i===s.island){zoom=1;return}
@@ -175,7 +176,7 @@ function buy(key){
  if(key==='workers'&&s.workers===1)toast('第一位工人加入！停手也有收入了')
  if(key==='drill')toast('钻机启动！两岛自动收入翻倍，获得 1 文明点')
  if(key==='point')finish()
- if(key==='orbit')viewSky()
+ if(key==='orbit'){viewSky();voyage()}
  refresh()
 }
 function icon(n){
@@ -274,7 +275,7 @@ function ambience(){
  if(s.camp&&!s.island){
   for(let i=0;i<3;i++)sprite(15,330+i*22,330,32)
  }
- if(s.island?s.drill:s.light){
+ if([s.light,s.drill,s.prism,s.mint,s.powerGrid,s.launch][s.island]){
   const x=s.island?1265:1284,y=s.island?108:173
   const r=38+Math.sin(time*4)*10
   let g=ctx.createRadialGradient(x,y,2,x,y,r)
@@ -285,10 +286,11 @@ function camera(){
  return [Math.min(0,Math.max(W*(1-zoom),W/2-s.x*zoom)),Math.min(0,Math.max(H*(1-zoom),H/2-s.y*zoom))]
 }
 function draw(){
+ if(shot)return film()
  if(s.space)return drawSky()
  ctx.save();ctx.translate(...camera());ctx.scale(zoom,zoom)
  backdrop(ctx,s.island,W,H)
- ambience()
+ ambience();lightDetails()
  if(destination)ellipse(destination.x,destination.y,10,5,'#ffffffa6')
  const objs=lands[s.island].slice()
  objs.push({x:s.x,y:s.y,person:0})
@@ -327,12 +329,14 @@ function pause(){
 function options(){
  const other=mode==='demo'?'标准':'快速'
  show('小岛纪元 · 设置','<p>WASD / 方向键 / 点击地面移动，靠近资源自动采集<br>滚轮缩放，空格暂停，点击岛名查看海图</p><p>当前为'+(mode==='demo'?'快速试玩 · 价格约为标准的 1/8':'标准价格')+'<br>两种模式自动分别存档，退出后停止生产。</p>',[
+ ['运镜 '+(storage.read('motion')==='off'?'关':'开'),()=>{storage.write('motion',storage.read('motion')==='off'?'on':'off');options()}],
  ['换装 · '+hero.name,wardrobe],
  ['音效 '+(sound?'开':'关'),()=>{sound=!sound;storage.write('sound',sound?'on':'off');enableAudio();options()}],
  ['切换到'+other,()=>{save();storage.write('mode',mode==='demo'?'standard':'demo');location.reload()}],
  ['重置当前进度',()=>show('重置此存档？','<p>当前模式的金币和升级将被清除。</p>',[['取消',options],['确认重置',()=>{s=fresh();save();location.reload()},'danger']]),'danger'],
  ['继续',()=>{},'primary']])
 }
+$('#skip').onclick=skipShot
 $('#fleet').onclick=()=>{s.autoFleet=!s.autoFleet;save();refresh()}
 $('#options').onclick=options;$('#pause').onclick=pause;$('#place').onclick=map
 $('#rows').onclick=e=>{const key=e.target.closest('button')?.dataset.key;if(key)buy(key)}
@@ -345,6 +349,7 @@ function key(e){
  return arrows[k]||k
 }
 window.onkeydown=e=>{
+ if(shot){e.preventDefault();skipShot();return}
  if(e.code==='Space'){e.preventDefault();if(!e.repeat)pause();return}
  if(modal.open)return
  if(['w','a','s','d'].includes(key(e))){keys.add(key(e));e.preventDefault()}
@@ -353,6 +358,7 @@ window.onkeydown=e=>{
 window.onkeyup=e=>keys.delete(key(e))
 window.onblur=()=>{keys.clear();save()}
 canvas.onpointerdown=e=>{
+ if(shot)return skipShot()
  if(s.space)return map()
  const rect=canvas.getBoundingClientRect(),[cx,cy]=camera()
  const x=((e.clientX-rect.left)*W/rect.width-cx)/zoom,y=((e.clientY-rect.top)*H/rect.height-cy)/zoom
@@ -372,7 +378,7 @@ function loop(t){
  const dt=previous?Math.min(.25,(t-previous)/1000):0;previous=t
  if(!modal.open){
   let left=dt*speed
-  while(left>0&&!modal.open){const n=Math.min(left,.033);tick(n);left-=n}
+  while(left>0&&!modal.open&&!shot){const n=Math.min(left,.033);tick(n);left-=n}
   if(t-paint>100){refresh();paint=t}
   draw()
  }

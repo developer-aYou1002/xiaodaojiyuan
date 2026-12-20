@@ -70,3 +70,7 @@ dialog button canvas[width="220"]{width:100%;border-radius:5px}
 #rows button:has(.world) .world{grid-row:span 2}
 #rows button:has(.world) em{grid-column:2}
 #toast{top:165px}
+#skip{display:none}
+#stage.filming>:not(canvas,dialog,#skip){visibility:hidden}
+#stage.filming #skip{display:block;right:26px;bottom:26px;padding:10px 20px}
+#stage.quiet .track div{transition:none}
