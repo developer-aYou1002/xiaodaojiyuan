@@ -4,7 +4,8 @@ const W=1672,H=941,fmt=n=>Math.floor(n+.000001).toLocaleString('en-US')
 function fit(){stage.style.transform='translate(-50%,-50%) scale('+Math.min(innerWidth/W,innerHeight/H)+')'}
 fit()
 window.onresize=fit
-const pictures=['forest','mine','sprites'].map(name=>{let i=new Image();i.src='assets/'+name+'.png';return i})
+const art=[...new Set(['forest','mine','sprites',...Object.values(cast).map(d=>d.file)])]
+const pictures=art.map(name=>{let i=new Image();i.src=window.artData?.[name]||'assets/'+name+'.png';return i})
 const storage={
  read(k){try{return localStorage.getItem('isle.v1.'+k)}catch{return null}},
  write(k,v){try{localStorage.setItem('isle.v1.'+k,v)}catch{$('#hint').textContent='浏览器禁止存档，本次进度只在当前窗口保留'}}
@@ -18,6 +19,10 @@ function load(){
  return Object.assign(fresh(),data)
 }
 let s=load()
+function outfit(){
+ return storage.read('costume')==='keeper'?cast.keeper:cast.captain
+}
+let hero=outfit()
 function save(){storage.write(mode,JSON.stringify(s))}
 window.addEventListener('pagehide',save)
 setInterval(save,2000)
@@ -208,12 +213,12 @@ function resource(t){
 function actor(x,y,worker=0){
  const atk=worker?(time+worker*.25)%.92:attack
  const frame=atk>.34?4:atk>.21?6:atk>0?7:(!worker&&moving&&Math.sin(time*17)>0?5:4)
- const size=worker?56:69
+
  ellipse(x,y,worker?17:21,6,'#12262b77')
  ctx.save();ctx.translate(x,y)
  ctx.scale(worker?(worker%2?1:-1):face,1)
  if(worker)ctx.filter='hue-rotate(180deg) saturate(.85)'
- sprite(frame,frame===7?8:0,0,size)
+ drawCharacter(worker?cast.worker:hero,frame-4)
  ctx.restore()
 }
 function floatText(x,y,str){
@@ -297,6 +302,7 @@ function pause(){
 function options(){
  const other=mode==='demo'?'标准':'快速'
  show('小岛纪元 · 设置','<p>WASD / 方向键 / 点击地面移动，靠近资源自动采集<br>滚轮缩放，空格暂停，点击岛名查看海图</p><p>当前为'+(mode==='demo'?'快速试玩 · 价格约为标准的 1/8':'标准价格')+'<br>两种模式自动分别存档，退出后停止生产。</p>',[
+ ['换装 · '+hero.name,()=>{storage.write('costume',hero===cast.captain?'keeper':'captain');hero=outfit();toast(hero.name)}],
  ['音效 '+(sound?'开':'关'),()=>{sound=!sound;storage.write('sound',sound?'on':'off');enableAudio();options()}],
  ['切换到'+other,()=>{save();storage.write('mode',mode==='demo'?'standard':'demo');location.reload()}],
  ['重置当前进度',()=>show('重置此存档？','<p>当前模式的金币和升级将被清除。</p>',[['取消',options],['确认重置',()=>{s=fresh();save();location.reload()},'danger']]),'danger'],
