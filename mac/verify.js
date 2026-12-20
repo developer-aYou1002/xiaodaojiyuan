@@ -15,7 +15,7 @@
   waitFor(()=>s.gold>=cost)
   refresh();click('[data-key="'+k+'"]')
   if(k==='point')modal.close()
-  if(k==='orbit'){check(shot,'升空镜头');draw();skipShot()}
+  if(k==='orbit'||k==='factory'){check(shot?.kind===k,'纪元镜头');draw();skipShot()}
   if(k==='colony')click('dialog button')
   check(s[k],k)
   draw()
@@ -54,6 +54,10 @@
  check(modal.open,'主线结尾')
  click('dialog button');check(!s.space&&s.island===0&&shot,'归航');skipShot()
  viewSky();s.autoFleet=true
+ for(const [tier,kind] of [[23,'galaxy'],[56,'cosmos']]){
+  waitFor(()=>s.tiers===tier,1)
+  check(shot?.kind===kind,'星海镜头');shot.start-=2500;draw();skipShot()
+ }
  waitFor(()=>s.tiers>325,1)
  check(s.cosmos&&s.galaxy&&earned()===9&&typeof s.gold==='bigint','大数扩张')
  draw();refresh();save()

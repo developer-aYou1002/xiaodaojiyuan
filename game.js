@@ -179,6 +179,7 @@ function buy(key){
  if(key==='workers'&&s.workers===1)toast('第一位工人加入！停手也有收入了')
  if(key==='drill')toast('钻机启动 · 自动收入翻倍 · 蒸汽工程师已解锁')
  if(key==='point')finish()
+ if(key==='factory')startFilm('factory')
  if(key==='orbit'){viewSky();voyage()}
  refresh()
 }
