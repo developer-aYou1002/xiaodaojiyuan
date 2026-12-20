@@ -49,18 +49,21 @@ function factory(i=s.island){
  const next=nextProject()
  const info='<p>金币 '+fmt(s.gold)+'　当地 +'+fmt(autoRate(i))+'/秒<br>每级 ×1.1，10 / 25 / 50 级额外 ×2 / ×3 / ×5</p>'
  const reserve=next?next.title+' · '+fmt(next.cost):'已完成当前工程'
- show(regions[i]+' · 产业',info+'<small>全岛自动投资按回本时间排序<br>优先预留 '+reserve+'</small>',[
+ show(regions[i]+' · 产业',info+'<small>全岛自动投资按回本时间排序<br>预留 '+(s.investHalf?'50%':'100%')+' · '+reserve+'</small>',[
   ...buttons,['数量 · '+(batch===50?'最大':batch),()=>{batch=batch===1?10:batch===10?50:1;factory(i)}],
   ['自动投资 · '+(s.auto?'开':'关'),()=>{s.auto=!s.auto;save();factory(i)}],
+  [s.investHalf?'优先增收':'优先扩张',()=>{s.investHalf=!s.investHalf;save();factory(i)}],
   ['换岛',chart],['继续',()=>{}]])
 }
 let investTimer=0
 function automate(dt){
- if(!s.auto||!s.crystal||s.orbit)return
+ if(!s.auto||!s.crystal)return
  investTimer+=dt
  if(investTimer<1)return
  investTimer=0
- const budget=s.gold-(nextProject()?.cost||0)
+ const required=nextProject()?.cost||0
+ const reserve=!s.investHalf?required:typeof required==='bigint'?required/2n:Math.ceil(required/2)
+ const budget=s.gold-reserve
  if(budget<=0)return
  let best=null
  for(const [i] of regions.entries()){

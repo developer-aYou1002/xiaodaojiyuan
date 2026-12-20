@@ -155,7 +155,7 @@ function travel(i){
  skipShot()
  if(i&&!s[gates[i]])return
  s.space=false
- if(i===s.island){zoom=1;return}
+ if(i===s.island){zoom=1;save();return}
  s.island=i;s.x=465;s.y=492;zoom=1;particles=[];history.length=0
  attack=0;pending=[];cooldown=.5;destination=null;keys.clear();save()
  toast(i?'抵达'+regions[i]+' · 旧岛仍在生产':'欢迎回到弯月湾')
@@ -174,7 +174,7 @@ function buy(key){
  toast(a.title.split(' ')[0]+' · '+a.desc)
  if(gates.includes(key))travel(gates.indexOf(key))
  if(key==='workers'&&s.workers===1)toast('第一位工人加入！停手也有收入了')
- if(key==='drill')toast('钻机启动！两岛自动收入翻倍，获得 1 文明点')
+ if(key==='drill')toast('钻机启动 · 自动收入翻倍 · 蒸汽工程师已解锁')
  if(key==='point')finish()
  if(key==='orbit'){viewSky();voyage()}
  refresh()
@@ -373,7 +373,7 @@ canvas.onpointerdown=e=>{
  }
  else if(inside(x,y))destination={x,y}
  else if(x>1080&&y>610&&y<765)map()
- else toast('点击草地移动，点击左上岛名查看海图')
+ else toast('点击岛内移动，点击左上角查看海图')
 }
 canvas.onwheel=e=>{e.preventDefault();zoom=Math.max(1,Math.min(2.4,zoom-Math.sign(e.deltaY)*.2))}
 let previous,paint=0

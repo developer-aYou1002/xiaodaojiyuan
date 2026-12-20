@@ -238,18 +238,21 @@ function factory(i=s.island){
  const next=nextProject()
  const info='<p>金币 '+fmt(s.gold)+'　当地 +'+fmt(autoRate(i))+'/秒<br>每级 ×1.1，10 / 25 / 50 级额外 ×2 / ×3 / ×5</p>'
  const reserve=next?next.title+' · '+fmt(next.cost):'已完成当前工程'
- show(regions[i]+' · 产业',info+'<small>全岛自动投资按回本时间排序<br>优先预留 '+reserve+'</small>',[
+ show(regions[i]+' · 产业',info+'<small>全岛自动投资按回本时间排序<br>预留 '+(s.investHalf?'50%':'100%')+' · '+reserve+'</small>',[
   ...buttons,['数量 · '+(batch===50?'最大':batch),()=>{batch=batch===1?10:batch===10?50:1;factory(i)}],
   ['自动投资 · '+(s.auto?'开':'关'),()=>{s.auto=!s.auto;save();factory(i)}],
+  [s.investHalf?'优先增收':'优先扩张',()=>{s.investHalf=!s.investHalf;save();factory(i)}],
   ['换岛',chart],['继续',()=>{}]])
 }
 let investTimer=0
 function automate(dt){
- if(!s.auto||!s.crystal||s.orbit)return
+ if(!s.auto||!s.crystal)return
  investTimer+=dt
  if(investTimer<1)return
  investTimer=0
- const budget=s.gold-(nextProject()?.cost||0)
+ const required=nextProject()?.cost||0
+ const reserve=!s.investHalf?required:typeof required==='bigint'?required/2n:Math.ceil(required/2)
+ const budget=s.gold-reserve
  if(budget<=0)return
  let best=null
  for(const [i] of regions.entries()){
@@ -372,7 +375,10 @@ function fleetIncome(){
  return 2n*10n**32n*BigInt(bonus())*(s.sector===1?3n:2n)/2n*10n**BigInt(t*3)
 }
 function totalDisplay(extra=0){
- if(!s.independent)return fmt(passive()+extra)
+ if(!s.independent){
+  const rate=passive()+extra
+  return rate>0&&rate<10?String(+rate.toFixed(2)):fmt(rate)
+ }
  return fmt(fleetIncome()+BigInt(Math.floor(passive()+extra-colonyRate())))
 }
 function expansion(){
@@ -630,7 +636,7 @@ function travel(i){
  skipShot()
  if(i&&!s[gates[i]])return
  s.space=false
- if(i===s.island){zoom=1;return}
+ if(i===s.island){zoom=1;save();return}
  s.island=i;s.x=465;s.y=492;zoom=1;particles=[];history.length=0
  attack=0;pending=[];cooldown=.5;destination=null;keys.clear();save()
  toast(i?'抵达'+regions[i]+' · 旧岛仍在生产':'欢迎回到弯月湾')
@@ -649,7 +655,7 @@ function buy(key){
  toast(a.title.split(' ')[0]+' · '+a.desc)
  if(gates.includes(key))travel(gates.indexOf(key))
  if(key==='workers'&&s.workers===1)toast('第一位工人加入！停手也有收入了')
- if(key==='drill')toast('钻机启动！两岛自动收入翻倍，获得 1 文明点')
+ if(key==='drill')toast('钻机启动 · 自动收入翻倍 · 蒸汽工程师已解锁')
  if(key==='point')finish()
  if(key==='orbit'){viewSky();voyage()}
  refresh()
@@ -848,7 +854,7 @@ canvas.onpointerdown=e=>{
  }
  else if(inside(x,y))destination={x,y}
  else if(x>1080&&y>610&&y<765)map()
- else toast('点击草地移动，点击左上岛名查看海图')
+ else toast('点击岛内移动，点击左上角查看海图')
 }
 canvas.onwheel=e=>{e.preventDefault();zoom=Math.max(1,Math.min(2.4,zoom-Math.sign(e.deltaY)*.2))}
 let previous,paint=0
