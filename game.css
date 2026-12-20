@@ -74,3 +74,6 @@ dialog button canvas[width="220"]{width:100%;border-radius:5px}
 #stage.filming>:not(canvas,dialog,#skip){visibility:hidden}
 #stage.filming #skip{display:block;right:26px;bottom:26px;padding:10px 20px}
 #stage.quiet .track div{transition:none}
+.log{margin:12px 0}
+.log div{font-size:19px;text-align:left;border-top:1px solid #617078;padding:5px}
+.log b{float:right;color:#ffd685}

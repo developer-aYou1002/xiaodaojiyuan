@@ -20,12 +20,12 @@ function stellarUpdate(dt){
  if(!s.authorize||Math.min(s.local,s.gold)<missionCost())return
  s.gold-=missionCost()
  s.independent=1;s.authorize=0;s.space=true
- promote();save();homecoming()
+ promote();remember('independent');save();homecoming()
 }
 function homecoming(){
  tone(659,.5)
  show('来自深空的三次回信','<p>'+sectorNames[s.sector]+' 已用当地生产的物资造出新船。<br>从弯月湾出发的第一盏灯，有了自己的航线。</p><p>首位岛民 → 五岛通电 → 驶入星海 → 自主远征</p><small>已解锁自由扩张 · 存档保留</small>',[
- ['回到弯月湾',()=>{travel(0);zoom=1;voyage(true);toast('欢迎回家 · 你的舰队仍在远方航行')},'primary'],['继续远征',()=>{}]])
+ ['回到弯月湾',()=>{travel(0);zoom=1;voyage(true);toast('欢迎回家 · 你的舰队仍在远方航行')},'primary'],['继续远征',()=>{}],['航海日志',logbook]])
 }
 function newSector(cost){
  show('选择第一座外星港','<p>当地新增产值达到造船要求后，<br>舰队可按你的授权独立出发。建港费用 '+fmt(cost)+'</p>',[
@@ -35,7 +35,7 @@ function newSector(cost){
 }
 function settle(sector,cost){
  if(s.colony||s.gold<cost)return
- s.gold-=cost;s.sector=sector;s.colony=1;s.space=true;s.local=0
+ s.gold-=cost;s.sector=sector;s.colony=1;remember('colony');s.space=true;s.local=0
  save();toast('已建立'+sectorNames[sector]+' · 星际舰长已解锁')
 }
 function viewSky(){

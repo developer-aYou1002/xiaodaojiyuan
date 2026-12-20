@@ -24,13 +24,13 @@ function load(){
  try{data=JSON.parse(storage.read(mode))}catch{}
  return Object.assign(fresh(),data)
 }
-let s=load();promote()
+let s=load();promote();zoom=s.zoom||1
 function outfit(){
  const chosen=cast[s.costume||storage.read('costume')]
  return available(chosen)?chosen:cast.captain
 }
 let hero=outfit()
-function save(){storage.write(mode,JSON.stringify(s,(_,v)=>typeof v==='bigint'?String(v):v))}
+function save(){s.version=2;s.zoom=zoom;storage.write(mode,JSON.stringify(s,(_,v)=>typeof v==='bigint'?String(v):v))}
 window.addEventListener('pagehide',save)
 setInterval(save,2000)
 function enableAudio(){
@@ -41,7 +41,7 @@ function tone(f,d=.08,vol=.035){
  if(!sound||!audio)return
  const osc=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime
  osc.type='triangle';osc.frequency.value=f;osc.connect(g);g.connect(audio.destination)
- g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+d)
+ g.gain.setValueAtTime(vol*volume,t);g.gain.exponentialRampToValueAtTime(.0001,t+d)
  osc.start();osc.stop(t+d)
 }
 let notice
@@ -106,7 +106,7 @@ function hit(t){
 }
 let cooldown=.65,attack=0,pending=[]
 function tick(dt){
- time+=dt;if(!s.space)move(dt)
+ s.played=(s.played||0)+dt;time+=dt;if(!s.space)move(dt)
  deposit(dt);automate(dt);stellarUpdate(dt)
  if(s.space)return
  for(const t of lands[s.island])t.dead=Math.max(0,t.dead-dt)
@@ -170,7 +170,7 @@ function buy(key){
  }
  if(s.gold<a.cost)return toast('还差 '+fmt(Math.ceil(a.cost-Number(s.gold)))+' 金币 · '+a.desc)
  if(key==='colony')return newSector(a.cost)
- debit(a.cost);s[key]=(s[key]||0)+1;if(key==='point')s.ranks=[1,0,0];save();tone(880,.2)
+ debit(a.cost);s[key]=(s[key]||0)+1;remember(key);if(key==='point')s.ranks=[1,0,0];save();tone(880,.2)
  toast(a.title.split(' ')[0]+' · '+a.desc)
  if(gates.includes(key))travel(gates.indexOf(key))
  if(key==='workers'&&s.workers===1)toast('第一位工人加入！停手也有收入了')
@@ -203,7 +203,9 @@ function refresh(){
  const pct=!next?.cost||availableGold>=next.cost?1:next.k==='fleet'?
   Number(availableGold*10000n/next.cost)/10000:Number(availableGold)/next.cost
  currentGoal=next?.k||'map'
- $('#goalTitle').textContent=next?(pct>=1?'立即购买 · ':'')+next.title:(s.point?'群岛海图':'海图 · 前往矿石岛')
+ const gain=passive()+recent
+ const eta=next?.cost&&pct<1&&gain>0&&!s.independent&&next.k!=='authorize'?Math.ceil((next.cost-s.gold)/gain):0
+ $('#goalTitle').textContent=next?(next.k!=='authorize'&&pct>=1?'立即购买 · ':'')+next.title+(eta?' · 约 '+eta+' 秒':''):(s.point?'群岛海图':'海图 · 前往矿石岛')
  $('#cost').textContent=next?.cost?fmt(availableGold)+' / '+fmt(next.cost):next?'1 文明点':'查看海图'
  $('.track div').style.width=pct*100+'%'
  $('#goal').classList.toggle('ready',pct>=1)
@@ -253,7 +255,7 @@ function effects(){
  for(const p of particles){
   const age=time-p.start
   ctx.save();ctx.globalAlpha=Math.min(1,(.86-age)*3)
-  if(p.n){
+  if(p.n&&numbers){
    sprite(10,p.x+19,p.y-age*60,30)
    floatText(p.x+34,p.y-age*60,(p.crit?'暴击 +':'+')+fmt(p.n))
   }
@@ -290,7 +292,7 @@ function draw(){
  if(s.space)return drawSky()
  ctx.save();ctx.translate(...camera());ctx.scale(zoom,zoom)
  backdrop(ctx,s.island,W,H)
- ambience();lightDetails()
+ ambience();lightDetails();guide()
  if(destination)ellipse(destination.x,destination.y,10,5,'#ffffffa6')
  const objs=lands[s.island].slice()
  objs.push({x:s.x,y:s.y,person:0})
@@ -329,11 +331,12 @@ function pause(){
 function options(){
  const other=mode==='demo'?'标准':'快速'
  show('小岛纪元 · 设置','<p>WASD / 方向键 / 点击地面移动，靠近资源自动采集<br>滚轮缩放，空格暂停，点击岛名查看海图</p><p>当前为'+(mode==='demo'?'快速试玩 · 价格约为标准的 1/8':'标准价格')+'<br>两种模式自动分别存档，退出后停止生产。</p>',[
+ ['航海日志',logbook],['操控与反馈',feedback],
  ['运镜 '+(storage.read('motion')==='off'?'关':'开'),()=>{storage.write('motion',storage.read('motion')==='off'?'on':'off');options()}],
  ['换装 · '+hero.name,wardrobe],
  ['音效 '+(sound?'开':'关'),()=>{sound=!sound;storage.write('sound',sound?'on':'off');enableAudio();options()}],
  ['切换到'+other,()=>{save();storage.write('mode',mode==='demo'?'standard':'demo');location.reload()}],
- ['重置当前进度',()=>show('重置此存档？','<p>当前模式的金币和升级将被清除。</p>',[['取消',options],['确认重置',()=>{s=fresh();save();location.reload()},'danger']]),'danger'],
+ ['重置当前进度',()=>show('重置此存档？','<p>当前模式的金币和升级将被清除。</p>',[['取消',options],['确认重置',()=>{s=fresh();zoom=1;save();location.reload()},'danger']]),'danger'],
  ['继续',()=>{},'primary']])
 }
 $('#skip').onclick=skipShot
@@ -384,4 +387,4 @@ function loop(t){
  }
  requestAnimationFrame(loop)
 }
-Promise.all(pictures.map(p=>p.decode())).then(()=>{refresh();requestAnimationFrame(loop)}).catch(()=>toast('请将 assets 素材目录与游戏放在一起'))
+window.addEventListener("DOMContentLoaded",()=>Promise.all(pictures.map(p=>p.decode())).then(()=>{refresh();requestAnimationFrame(loop)}).catch(()=>toast('请将 assets 素材目录与游戏放在一起')))

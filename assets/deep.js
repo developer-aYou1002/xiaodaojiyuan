@@ -30,8 +30,8 @@ function deploy(){
  const a=expansion()
  if(!debit(a.cost))return toast('等待造船资金 · '+fmt(a.cost))
  s.tiers=(s.tiers||0)+1
- if(s.tiers===23)s.galaxy=1
- if(s.tiers===56)s.cosmos=1
+ if(s.tiers===23){s.galaxy=1;remember('galaxy')}
+ if(s.tiers===56){s.cosmos=1;remember('cosmos')}
  save();tone(988,.12);toast(a.title+' · 已投产')
 }
 // 把不足一微秒的时间留到下次结算，避免不同刷新率导致长期收入漂移。
