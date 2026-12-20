@@ -16,7 +16,7 @@ button:focus-visible{outline:3px solid white}
 #tools button{position:relative;min-width:54px;height:54px;font-size:27px}
 #tools #speed{font-size:22px}
 #options{font-size:34px!important}
-.icon{display:inline-block;flex:none;width:46px;height:46px;background:url("assets/sprites.png") 0 0/400% 400%}
+.icon{display:inline-block;flex:none;width:46px;height:46px;background-size:400% 400%;background-repeat:no-repeat}
 .coin{background-position:66.666% 66.666%}
 #upgrades{right:20px;top:49%;transform:translateY(-50%);width:248px;padding:7px}
 #fold{width:100%;font-size:25px;height:48px;color:#ffdd89;position:relative}

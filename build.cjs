@@ -12,7 +12,7 @@ function pack(dir) {
 }
 pack('assets')
 const html=read('index.html')
- .replace('<link rel="stylesheet" href="game.css">',()=>'<style>'+read('game.css').replace('url("assets/sprites.png")','var(--atlas)')+'</style>')
+ .replace('<link rel="stylesheet" href="game.css">',()=>'<style>'+read('game.css')+'</style>')
  .replace('<body>',()=>'<body><script>window.artData='+JSON.stringify(images)+';</script>')
  .replace(/<script src="([^"]+)"><\/script>/g,(_,file)=>'<script>'+read(file)+'</script>')
 fs.writeFileSync('小岛纪元-试玩版.html',html)
