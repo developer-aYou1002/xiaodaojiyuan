@@ -93,3 +93,6 @@ dialog .line:disabled{opacity:.84;background:#233b4a;border-color:#66808f}
 dialog[open]:has(.industry){display:flex;flex-wrap:wrap;justify-content:center;align-items:center}
 dialog:has(.industry) h2,.industry{width:100%}
 dialog .quantity{width:23%}
+dialog .network{width:98%;background:#214d54;border-color:#8acdb8}
+dialog .network small{display:block;font-size:16px}
+dialog .network:disabled{opacity:.85}

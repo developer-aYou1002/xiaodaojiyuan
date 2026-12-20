@@ -14,7 +14,7 @@ function debit(amount){
 }
 function fleetIncome(){
  const t=s.tiers||0
- return 2n*10n**32n*BigInt(bonus())*(s.sector===1?3n:2n)/2n*10n**BigInt(t*3)
+ return 2n*10n**32n*BigInt(bonus())*(s.sector===1?3n:2n)/2n*10n**BigInt(t*3)*BigInt(networkUnits())/5n
 }
 function totalDisplay(extra=0){
  if(!s.independent){

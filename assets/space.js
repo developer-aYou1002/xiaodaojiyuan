@@ -2,11 +2,11 @@
 const sectorNames=['晨星港','月桂湾']
 function colonyRate(){
  if(!s.colony)return 0
- return 2e28*bonus()*(s.independent?1e4:1)*(s.sector===1?1.5:1)
+ return 2e28*bonus()*networkUnits()/5*(s.independent?1e4:1)*(s.sector===1?1.5:1)
 }
 function skyRate(){
  const base=s.shipyard?2e23:s.orbit?2e18:s.launch?2e13:s.factory?2e10:0
- return base*bonus()+colonyRate()
+ return base*bonus()*networkUnits()/5+colonyRate()
 }
 function spaceGoal(){
  if(s.independent)return expansion()
@@ -74,6 +74,7 @@ function drawSky(){
   skyText(1120,590,'当地 +'+fmt(colonyRate())+'/秒')
   if(!s.independent)skyText(1120,632,'独立造船 '+Math.min(100,Math.floor(100*s.local/missionCost()))+'%')
  }
+ skyText(790,195,networkLabel())
  skyText(790,145,s.independent?'自主航行 · 星海纪元':s.colony?'星际纪元':'轨道纪元')
  if(s.independent)constellation()
  ctx.restore()

@@ -71,12 +71,12 @@ function factory(i=s.island){
   return [label,q.qty&&s.gold>=q.total?()=>{spendLine(q);save();factory(i)}:null,'line primary']
  })
  const next=nextProject()
- const info='<p class="industry">金币 '+fmt(s.gold)+'　当地 +'+fmt(autoRate(i))+'/秒<br><small>每级 ×1.1，10 / 25 / 50 级额外 ×2 / ×3 / ×5</small></p>'
+ const info='<p class="industry">金币 '+fmt(s.gold)+'　当地 +'+fmt(autoRate(i))+'/秒<br><small>当地每级 ×1.1，10 / 25 / 50 级额外 ×2 / ×3 / ×5</small></p>'
  const reserve=next?'预留 '+(s.investHalf?'50%':'100%')+' · '+next.title+' '+fmt(next.cost):'已完成当前工程'
  const batches=[1,10,'节点',50].map(n=>[n===50?'最大':n==='节点'?'下一节点':'×'+n,()=>{batch=n;factory(i)},n===batch?'quantity selected':'quantity'])
  const tip=best?['单级回本最快 · '+regions[best.i]+' '+lineNames[best.j]+' · '+payback(best)+' ›',()=>{batch=1;factory(best.i)},'tip']:['暂无可负担的单级升级',null,'tip']
  show(regions[i]+' · 产业',info,[
-  ...tabs,tip,...batches,...buttons,
+  ...tabs,tip,...batches,...buttons,...(s.industry?[networkOffer()]:[]),
   ['自动投资 · '+(s.auto?'开':'关'),()=>{s.auto=!s.auto;save();factory(i)}],
   [reserve,next?()=>{s.investHalf=!s.investHalf;save();factory(i)}:null],
   ['继续',()=>{},'primary']])
@@ -104,3 +104,28 @@ function growthUI(){
 }
 document.querySelector('#factory').onclick=()=>factory()
 document.querySelector('#talent').onclick=talents
+
+// 从现有产线推导联建进度，旧存档不需要迁移。
+function linked(i){return producers(i)>0&&level(i,0)>=10&&level(i,1)>=10}
+function networkUnits(){
+ return 5+regions.filter((_,i)=>linked(i)).length
+}
+function networkLabel(){
+ const units=networkUnits()
+ return '群岛联建 '+(units-5)+'/6 · 工业与远征 ×'+(units/5).toFixed(1)
+}
+function networkOffer(){
+ const plans=[]
+ for(const [i] of regions.entries()){
+  if(!producers(i)||linked(i))continue
+  const lines=[0,1].map(j=>quote(i,j,Math.max(0,10-level(i,j))))
+  plans.push({i,lines,cost:lines[0].total+lines[1].total})
+ }
+ const plan=plans.sort((a,b)=>a.cost-b.cost)[0]
+ if(!plan)return [networkLabel()+' · 已完成',null,'network']
+ const label=networkLabel()+'<small>补齐'+regions[plan.i]+'双线至 10 级 · '+fmt(plan.cost)+' → ×'+((networkUnits()+1)/5).toFixed(1)+'</small>'
+ return [label,s.gold>=plan.cost?()=>{
+  for(const q of plan.lines)spendLine(q)
+  save();factory(plan.i)
+ }:null,'network']
+}

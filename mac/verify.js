@@ -62,5 +62,12 @@
  s.gold=cost-1n
  deploy();check(s.gold===cost-1n,'差一枚金币拒付')
  s.gold++;deploy();check(s.gold===0n,'精确付款')
+ const baseFleet=fleetIncome()
+ s.gold=10n**14n
+ for(let k=0;k<6;k++){
+  factory();click('dialog .network');modal.close()
+  check(networkUnits()===6+k,'跨岛联建')
+ }
+ check(fleetIncome()*5n===baseFleet*11n,'远征加成精度')
  return '全程通过 · '+totalDisplay()+'/秒'
 })()
