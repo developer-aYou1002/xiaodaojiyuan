@@ -1,11 +1,12 @@
 'use strict'
 const $=s=>document.querySelector(s), stage=$('#stage'),canvas=$('#scene'),ctx=canvas.getContext('2d'),modal=$('#modal')
-const W=1672,H=941,fmt=n=>Math.floor(n+.000001).toLocaleString('en-US')
+const W=1672,H=941,fmt=n=>n>=1e6?n.toExponential(2).replace('e+','e'):Math.floor(n+.000001).toLocaleString('en-US')
 function fit(){stage.style.transform='translate(-50%,-50%) scale('+Math.min(innerWidth/W,innerHeight/H)+')'}
 fit()
 window.onresize=fit
-const art=[...new Set(['forest','mine','sprites',...Object.values(cast).map(d=>d.file)])]
+const art=[...new Set(['forest','mine','sprites','biomes','industry',...Object.values(cast).map(d=>d.file)])]
 const pictures=art.map(name=>{let i=new Image();i.src=window.artData?.[name]||'assets/'+name+'.png';return i})
+document.documentElement.style.setProperty('--world','url('+pictures[4].src+')')
 const storage={
  read(k){try{return localStorage.getItem('isle.v1.'+k)}catch{return null}},
  write(k,v){try{localStorage.setItem('isle.v1.'+k,v)}catch{$('#hint').textContent='浏览器禁止存档，本次进度只在当前窗口保留'}}
@@ -49,7 +50,7 @@ const points=[
 [173,458],[260,457],[326,430],[380,506],[521,485],[602,471],[706,450],[791,438],[885,436],[992,466],[1073,502],[1132,509],
 [238,549],[321,594],[430,590],[505,591],[626,541],[743,556],[821,535],[886,539],[951,537],
 [226,644],[294,654],[388,679],[496,680],[563,674],[679,627],[768,608],[848,650],[912,643],[580,758],[711,730],[786,706]]
-const lands=[0,1].map(island=>points.map(([x,y],i)=>({x,y,kind:island?8:[2,1,0,2,3,0,1][i%7],size:(island?64:92)+(i*23%31),hp:island?4:2,dead:0,hit:-10})))
+const lands=regions.map((_,island)=>points.map(([x,y],i)=>({x,y,kind:island?8:[2,1,0,2,3,0,1][i%7],size:(island?64:92)+(i*23%31),hp:island?4:2,dead:0,hit:-10})))
 const shore=[[155,379],[383,326],[459,231],[895,217],[1120,267],[1200,352],[1088,438],[1162,500],[950,600],[942,680],[654,793],[402,701],[186,663],[210,541],[146,453]]
 function inside(x,y){
  let ok=false
@@ -61,12 +62,12 @@ function inside(x,y){
 }
 const dist=p=>Math.hypot(s.x-p.x,s.y-p.y)
 const radius=()=>s.range?118:86
-const bonus=()=>s.point?2:1
+const bonus=()=>(s.point?2:1)*(s.mint?5:1)
 function autoRate(island){
- const raw=island?s.miner*24:s.workers*(2+2*s.value)*(1+s.eff)*(1+s.camp)
- return raw*(1+s.drill)*bonus()
+ const units=[(1+s.eff)*(1+s.camp),1,3,4,6,10][island]
+ return producers(island)*units*priceOf(island)*(1+s.drill)*bonus()*(s.powerGrid?3:1)*(s.prism?1.2:1)
 }
-const passive=()=>autoRate(0)+autoRate(1)
+const passive=()=>regions.reduce((n,_,i)=>n+autoRate(i),0)
 const history=[]
 function move(dt){
  let dx=+keys.has('d')-keys.has('a'),dy=+keys.has('s')-keys.has('w')
@@ -91,7 +92,8 @@ function targets(){
 function hit(t){
  t.hp-=1+s.power;t.hit=time
  const won=t.hp<=0
- particles.push({x:t.x,y:t.y-60,start:time,n:won?(s.island?24:2+2*s.value)*bonus():0})
+ const crit=s.prism&&Math.random()<.1
+ particles.push({x:t.x,y:t.y-60,start:time,crit,n:won?priceOf(s.island)*bonus()*(crit?3:1):0})
  if(!won)return
  const n=particles.at(-1).n
  s.gold+=n;history.push({t:time,n})
@@ -139,29 +141,31 @@ function actions(){
   if(done&&['camp','light','ship','eff'].includes(k))continue
   result.push({k,title,cost:Math.ceil(cost/(mode==='demo'?8:1)),icon,desc:k==='workers'?(done?'自动砍树':'招募工人'):desc,done})
  }
+ const next=nextProject()
+ if(next)result.push(next)
  return result
 }
 function travel(i){
- if(i&&!s.ship)return
+ if(i&&!s[gates[i]])return
  if(i===s.island){zoom=1;return}
  s.island=i;s.x=465;s.y=492;zoom=1;particles=[];history.length=0
  attack=0;pending=[];cooldown=.5;destination=null;keys.clear();save()
- toast(i?'抵达矿石岛 · 森林岛仍在生产':'欢迎回到弯月湾')
+ toast(i?'抵达'+regions[i]+' · 旧岛仍在生产':'欢迎回到弯月湾')
 }
 function buy(key){
  const a=actions().find(v=>v.k===key)
  if(!a||a.done)return
  if(s.gold+1e-6<a.cost)return toast('还差 '+Math.ceil(a.cost-s.gold)+' 金币 · '+a.desc)
- s.gold=Math.max(0,s.gold-a.cost);s[key]++;save();tone(880,.2)
+ s.gold=Math.max(0,s.gold-a.cost);s[key]=(s[key]||0)+1;save();tone(880,.2)
  toast(a.title.split(' ')[0]+' · '+a.desc)
- if(key==='ship')travel(1)
+ if(gates.includes(key))travel(gates.indexOf(key))
  if(key==='workers'&&s.workers===1)toast('第一位工人加入！停手也有收入了')
  if(key==='drill')toast('钻机启动！两岛自动收入翻倍，获得 1 文明点')
  if(key==='point')finish()
  refresh()
 }
 function icon(n){
- return '<i class="icon" style="background-position:'+n%4*100/3+'% '+Math.floor(n/4)*100/3+'%"></i>'
+ return  '<i class="icon '+(n>=16?'world':'')+'" style="background-position:'+n%4*100/3+'% '+Math.floor(n%16/4)*100/3+'%"></i>'
 }
 let currentGoal='',lastRows='',lastGold=''
 function refresh(){
@@ -175,13 +179,13 @@ function refresh(){
  const amount=fmt(s.gold)
  if(lastGold!==amount){$('#gold').textContent=amount;lastGold=amount}
  const recent=history.reduce((sum,h)=>sum+h.n,0)/Math.min(5,Math.max(1,time))
- $('#rate').textContent='+'+(Math.round((recent+passive())*10)/10)+'/秒'
+ $('#rate').textContent='+'+fmt(recent+passive())+'/秒'
  $('#place').style.left=($('#wallet').offsetWidth+34)+'px'
- $('#wallet').title='工人自动 +'+passive()+'/秒 · 个人近 5 秒平均 +'+recent.toFixed(1)+'/秒'
- $('#place b').textContent=s.island?'矿石岛':'森林岛'
+ $('#wallet').title='工人自动 +'+fmt(passive())+'/秒 · 个人近 5 秒平均 +'+recent.toFixed(1)+'/秒'
+ $('#place b').textContent=regions[s.island]
  const pct=next?.cost?Math.min(1,s.gold/next.cost):1
  currentGoal=next?.k||'map'
- $('#goalTitle').textContent=next?(pct>=1?'立即购买 · ':'')+next.title:(s.point?'海峡两岸 · 已完成':'海图 · 前往矿石岛')
+ $('#goalTitle').textContent=next?(pct>=1?'立即购买 · ':'')+next.title:(s.point?'群岛海图':'海图 · 前往矿石岛')
  $('#cost').textContent=next?.cost?fmt(s.gold)+' / '+fmt(next.cost):next?'1 文明点':'查看海图'
  $('.track div').style.width=pct*100+'%'
  $('#goal').classList.toggle('ready',pct>=1)
@@ -204,7 +208,8 @@ function resource(t){
  ellipse(x-5,y,size*.33,size*.085,'#21321655')
  ctx.save()
  if(y>s.y&&Math.abs(x-s.x)<size*.41&&y-s.y<size*(s.island?.54:.78))ctx.globalAlpha=.44
- sprite(kind,x+(time-t.hit<.14?Math.sin((time-t.hit)*60)*4:0),y+(kind===8?height*.11:0),height)
+ if(s.island>=2)tile(s.island-2,x,y,height)
+ else sprite(kind,x+(time-t.hit<.14?Math.sin((time-t.hit)*60)*4:0),y+(kind===8?height*.11:0),height)
  ctx.restore()
  if(t.hp<(s.island?4:2)&&!t.dead){
   ctx.fillStyle='#10232e';ctx.fillRect(x-22,y+6,44,8)
@@ -232,7 +237,7 @@ function effects(){
   ctx.save();ctx.globalAlpha=Math.min(1,(.86-age)*3)
   if(p.n){
    sprite(10,p.x+19,p.y-age*60,30)
-   floatText(p.x+34,p.y-age*60,'+'+p.n)
+   floatText(p.x+34,p.y-age*60,(p.crit?'暴击 +':'+')+fmt(p.n))
   }
   for(let i=0;i<6;i++){
    ctx.fillStyle=s.island?'#88ecff':i%2?'#ffe3a4':'#a96327'
@@ -264,13 +269,13 @@ function camera(){
 }
 function draw(){
  ctx.save();ctx.translate(...camera());ctx.scale(zoom,zoom)
- ctx.drawImage(pictures[s.island],0,0,W,H)
+ backdrop(ctx,s.island,W,H)
  ambience()
  if(destination)ellipse(destination.x,destination.y,10,5,'#ffffffa6')
  const objs=lands[s.island].slice()
  objs.push({x:s.x,y:s.y,person:0})
  const jobs=[[670,456],[378,361],[912,364]]
- jobs.slice(0,s.island?s.miner:s.workers).forEach(([x,y],i)=>objs.push({x,y,person:i+1}))
+ jobs.slice(0,producers(s.island)).forEach(([x,y],i)=>objs.push({x,y,person:i+1}))
  objs.sort((a,b)=>a.y-b.y).forEach(o=>o.person===undefined?resource(o):actor(o.x,o.y,o.person))
  effects();ctx.restore()
 }
@@ -286,6 +291,7 @@ function show(title,text,buttons){
  if(!modal.open)modal.showModal()
 }
 function map(){
+ if(s.point)return chart()
  const island=(i,label)=>'<img src="'+pictures[i].src+'">'+label+'<small>'+(i&&!s.ship?'建造渡船后开放':'自动 +'+autoRate(i)+'/秒')+'</small>'
  show('海峡两岸','<p>选择岛屿 · 离岛后工人继续采集</p>',[
   [island(0,'森林岛'),()=>travel(0),!s.island?'primary':''],
@@ -298,7 +304,7 @@ function finish(){
 }
 function pause(){
  if(modal.open){modal.close();return}
- show('已暂停','<p>小岛纪元 · 海峡两岸</p><p>自动收益 +'+passive()+'/秒</p>',[['继续游戏',()=>{},'primary'],['查看海图',map],['设置',options]])
+ show('已暂停','<p>小岛纪元 · 海峡两岸</p><p>自动收益 +'+fmt(passive())+'/秒</p>',[['继续游戏',()=>{},'primary'],['查看海图',map],['设置',options]])
 }
 function options(){
  const other=mode==='demo'?'标准':'快速'

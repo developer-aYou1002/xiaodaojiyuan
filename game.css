@@ -55,3 +55,7 @@ dialog button:disabled:has(canvas){opacity:.76}
 dialog button:disabled canvas{filter:grayscale(.85)}
 dialog button:has(canvas) small{font-size:15px}
 dialog.panel{max-height:94vh;overflow:auto}
+dialog button canvas[width="220"]{width:100%;border-radius:5px}
+.world{background-image:var(--world)}
+#rows{max-height:665px;overflow:auto}
+#rows button{font-size:19px}
