@@ -38,22 +38,48 @@ function spendLine(q){
  debit(q.total);s.lines??={}
  s.lines[q.i*2+q.j]=level(q.i,q.j)+q.qty
 }
+function lineGain(q){return autoRate(q.i)*(q.factor-1)}
+function bestLine(budget){
+ let best=null
+ for(const [i] of regions.entries()){
+  if(!producers(i))continue
+  for(let j=0;j<2;j++){
+   const q=quote(i,j,1)
+   if(!q.qty||q.total>budget)continue
+   q.roi=lineGain(q)/q.total
+   if(!best||best.roi<q.roi)best=q
+  }
+ }
+ return best
+}
+function payback(q){
+ const seconds=Math.ceil(q.total/lineGain(q))
+ return seconds<60?seconds+' 秒':seconds<3600?Math.ceil(seconds/60)+' 分':fmt(Math.ceil(seconds/3600))+' 小时'
+}
 let batch=1
 function factory(i=s.island){
+ const best=bestLine(s.gold)
+ const tabs=regions.flatMap((name,k)=>producers(k)||k===i?[[name,()=>factory(k),k===i?'port selected':'port']]:[])
  const buttons=lineNames.map((name,j)=>{
-  const q=quote(i,j,batch),n=level(i,j)
-  const label=n===50?'已达上限':q.qty?'升 '+q.qty+' 级 · '+fmt(q.total):'下一级 · '+fmt(unitPrice(i,n))
-  return [name+' Lv.'+n+'<small>'+label+'</small><small>自动 +'+fmt(autoRate(i)*(q.factor-1))+'/秒</small>',
-   q.qty&&s.gold>=q.total&&producers(i)?()=>{spendLine(q);save();factory(i)}:null,'primary']
+  const n=level(i,j),target=[10,25,50].find(x=>x>n)
+  const title=name+' Lv.'+n
+  if(!target)return [title+'<small>已达上限</small>',null,'line']
+  if(!producers(i))return [title+'<small>请先招募当地工人</small>',null,'line']
+  const q=quote(i,j,batch==='节点'?target-n:batch)
+  const offer=q.qty?q:quote(i,j,1)
+  const label=title+' → '+(n+offer.qty)+'<small>花费 '+fmt(offer.total)+' · +'+fmt(lineGain(offer))+'/秒</small><small>约 '+payback(offer)+' 回本</small>'
+  return [label,q.qty&&s.gold>=q.total?()=>{spendLine(q);save();factory(i)}:null,'line primary']
  })
  const next=nextProject()
- const info='<p>金币 '+fmt(s.gold)+'　当地 +'+fmt(autoRate(i))+'/秒<br>每级 ×1.1，10 / 25 / 50 级额外 ×2 / ×3 / ×5</p>'
- const reserve=next?next.title+' · '+fmt(next.cost):'已完成当前工程'
- show(regions[i]+' · 产业',info+'<small>全岛自动投资按回本时间排序<br>预留 '+(s.investHalf?'50%':'100%')+' · '+reserve+'</small>',[
-  ...buttons,['数量 · '+(batch===50?'最大':batch),()=>{batch=batch===1?10:batch===10?50:1;factory(i)}],
+ const info='<p class="industry">金币 '+fmt(s.gold)+'　当地 +'+fmt(autoRate(i))+'/秒<br><small>每级 ×1.1，10 / 25 / 50 级额外 ×2 / ×3 / ×5</small></p>'
+ const reserve=next?'预留 '+(s.investHalf?'50%':'100%')+' · '+next.title+' '+fmt(next.cost):'已完成当前工程'
+ const batches=[1,10,'节点',50].map(n=>[n===50?'最大':n==='节点'?'下一节点':'×'+n,()=>{batch=n;factory(i)},n===batch?'quantity selected':'quantity'])
+ const tip=best?['单级回本最快 · '+regions[best.i]+' '+lineNames[best.j]+' · '+payback(best)+' ›',()=>{batch=1;factory(best.i)},'tip']:['暂无可负担的单级升级',null,'tip']
+ show(regions[i]+' · 产业',info,[
+  ...tabs,tip,...batches,...buttons,
   ['自动投资 · '+(s.auto?'开':'关'),()=>{s.auto=!s.auto;save();factory(i)}],
-  [s.investHalf?'优先增收':'优先扩张',()=>{s.investHalf=!s.investHalf;save();factory(i)}],
-  ['换岛',chart],['继续',()=>{}]])
+  [reserve,next?()=>{s.investHalf=!s.investHalf;save();factory(i)}:null],
+  ['继续',()=>{},'primary']])
 }
 let investTimer=0
 function automate(dt){
@@ -65,16 +91,7 @@ function automate(dt){
  const reserve=!s.investHalf?required:typeof required==='bigint'?required/2n:Math.ceil(required/2)
  const budget=s.gold-reserve
  if(budget<=0)return
- let best=null
- for(const [i] of regions.entries()){
-  if(!producers(i))continue
-  for(let j=0;j<2;j++){
-   const q=quote(i,j,1)
-   if(!q.qty||q.total>budget)continue
-   q.roi=autoRate(i)*(q.factor-1)/q.total
-   if(!best||best.roi<q.roi)best=q
-  }
- }
+ const best=bestLine(budget)
  if(best)spendLine(best)
 }
 function growthUI(){

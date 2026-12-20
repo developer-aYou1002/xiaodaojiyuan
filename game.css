@@ -80,3 +80,16 @@ dialog button canvas[width="220"]{width:100%;border-radius:5px}
 
 #tide{top:86px;left:18px;padding:7px 14px;font-size:18px;color:#ffe690}
 #tide:hover{color:white}
+dialog.panel:has(.industry){width:min(720px,96vw);min-width:0;max-width:none;padding:20px 24px;font-size:18px}
+dialog:has(.industry) h2{margin:0}
+.industry{font-size:21px}
+dialog:has(.industry) button{padding:7px 12px;margin:5px 3px}
+dialog:has(.industry) .port{padding:6px 10px}
+dialog .selected{background:#efc473;color:#102838}
+dialog .tip{display:block;width:98%;color:#a3ebce;border-color:#528d87;background:#103544}
+dialog:has(.industry) .line{width:48%;min-height:104px;vertical-align:middle;font-size:21px}
+dialog .line small{display:block;font-size:16px}
+dialog .line:disabled{opacity:.84;background:#233b4a;border-color:#66808f}
+dialog[open]:has(.industry){display:flex;flex-wrap:wrap;justify-content:center;align-items:center}
+dialog:has(.industry) h2,.industry{width:100%}
+dialog .quantity{width:23%}
