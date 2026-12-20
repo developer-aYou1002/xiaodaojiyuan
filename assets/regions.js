@@ -41,7 +41,7 @@ function tile(i,x,y,size){
 function chart(){
  const rows=regions.map((name,i)=>{
   const unlocked=!i||s[gates[i]]
-  return ['<canvas width="220" height="124"></canvas>'+name+'<small>'+(unlocked?'自动 +'+fmt(autoRate(i))+'/秒':'未开通')+'</small>',unlocked?()=>travel(i):null,s.island===i?'primary':'']
+  return ['<canvas width="220" height="124"></canvas>'+name+'<small>'+(unlocked?dockNames[portPhase(i)]+' +'+fmt(autoRate(i))+'/秒':'未开通')+'</small>',unlocked?()=>travel(i):null,s.island===i?'primary':'']
  })
  if(s.orbit)rows.push(['进入星图',viewSky,'primary'])
  show('群岛海图','<p>选择岛屿 · 自动收入 +'+totalDisplay()+'/秒</p>',[...rows,['返回',()=>{}]])

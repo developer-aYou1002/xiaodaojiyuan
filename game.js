@@ -4,7 +4,7 @@ const W=1672,H=941,fmt=formatAmount
 function fit(){stage.style.transform='translate(-50%,-50%) scale('+Math.min(innerWidth/W,innerHeight/H)+')'}
 fit()
 window.onresize=fit
-const art=[...new Set(['forest','mine','sprites','biomes','industry','night',...Object.values(cast).map(d=>d.file)])]
+const art=[...new Set(['forest','mine','sprites','biomes','industry','harbor','night',...Object.values(cast).map(d=>d.file)])]
 const pictures=art.map(name=>{let i=new Image();i.src=window.artData?.[name]||'assets/'+name+'.png';return i})
 const atlasStyle=document.createElement('style')
 document.head.append(atlasStyle)
@@ -298,7 +298,7 @@ function draw(){
  if(s.space)return drawSky()
  ctx.save();ctx.translate(...camera());ctx.scale(zoom,zoom)
  backdrop(ctx,s.island,W,H)
- ambience();lightDetails();guide()
+ ambience();lightDetails();port();guide()
  if(destination)ellipse(destination.x,destination.y,10,5,'#ffffffa6')
  const objs=lands[s.island].slice()
  objs.push({x:s.x,y:s.y,person:0})
