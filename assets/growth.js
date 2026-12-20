@@ -12,7 +12,7 @@ function talents(){
  const cards=branch.map((name,i)=>[name+'<small>'+ranks()[i]+' / 3</small>',spare()&&ranks()[i]<3?()=>{
   ranks()[i]++;save();talents()
  }:null])
- show('文明传承 · 剩余 '+spare()+' 点','<p>每级独立相乘，重新分配不影响已建地标。<br>当前自动收入 +'+fmt(passive())+'/秒</p>',[...cards,
+ show('文明传承 · 剩余 '+spare()+' 点','<p>每级独立相乘，重新分配不影响已建地标。<br>当前自动收入 +'+totalDisplay()+'/秒</p>',[...cards,
  ['免费重分配',()=>{s.ranks=[0,0,0];save();talents()}],['返回',()=>{},'primary']])
 }
 const basePrices=[10000,20000,64000,760000,13000000,360000000]
@@ -35,7 +35,7 @@ function quote(i,j,count){
 }
 function spendLine(q){
  if(!q.qty||q.total>s.gold||!producers(q.i))return
- s.gold-=q.total;s.lines??={}
+ debit(q.total);s.lines??={}
  s.lines[q.i*2+q.j]=level(q.i,q.j)+q.qty
 }
 let batch=1
@@ -75,6 +75,8 @@ function automate(dt){
  if(best)spendLine(best)
 }
 function growthUI(){
+ $('#fleet').hidden=!s.independent
+ $('#fleet').textContent='自动远征 · '+(s.autoFleet?'开':'关')
  $('#growth').hidden=!s.point
  $('#talent').textContent='✦ 文明 '+spare()
  $('#factory').hidden=!s.crystal

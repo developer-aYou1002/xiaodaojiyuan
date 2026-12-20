@@ -44,6 +44,6 @@ function chart(){
   return ['<canvas width="220" height="124"></canvas>'+name+'<small>'+(unlocked?'自动 +'+fmt(autoRate(i))+'/秒':'未开通')+'</small>',unlocked?()=>travel(i):null,s.island===i?'primary':'']
  })
  if(s.orbit)rows.push(['进入星图',viewSky,'primary'])
- show('群岛海图','<p>选择岛屿 · 自动收入 +'+fmt(passive())+'/秒</p>',[...rows,['返回',()=>{}]])
+ show('群岛海图','<p>选择岛屿 · 自动收入 +'+totalDisplay()+'/秒</p>',[...rows,['返回',()=>{}]])
  modal.querySelectorAll('canvas').forEach((c,i)=>backdrop(c.getContext('2d'),i,c.width,c.height))
 }

@@ -1,12 +1,17 @@
 'use strict'
 const $=s=>document.querySelector(s), stage=$('#stage'),canvas=$('#scene'),ctx=canvas.getContext('2d'),modal=$('#modal')
-const W=1672,H=941,fmt=n=>n>=1e6?n.toExponential(2).replace('e+','e'):Math.floor(n+.000001).toLocaleString('en-US')
+const W=1672,H=941,fmt=formatAmount
 function fit(){stage.style.transform='translate(-50%,-50%) scale('+Math.min(innerWidth/W,innerHeight/H)+')'}
 fit()
 window.onresize=fit
 const art=[...new Set(['forest','mine','sprites','biomes','industry','night',...Object.values(cast).map(d=>d.file)])]
 const pictures=art.map(name=>{let i=new Image();i.src=window.artData?.[name]||'assets/'+name+'.png';return i})
-document.documentElement.style.setProperty('--world','url('+pictures[4].src+')')
+const atlasStyle=document.createElement('style')
+document.head.append(atlasStyle)
+for(const [selector,index] of [['.icon',2],['.world',4]]){
+ const sheet=atlasStyle.sheet
+ sheet.insertRule(selector+'{background-image:url("'+pictures[index].src+'")}',sheet.cssRules.length)
+}
 const storage={
  read(k){try{return localStorage.getItem('isle.v1.'+k)}catch{return null}},
  write(k,v){try{localStorage.setItem('isle.v1.'+k,v)}catch{$('#hint').textContent='浏览器禁止存档，本次进度只在当前窗口保留'}}
@@ -19,13 +24,13 @@ function load(){
  try{data=JSON.parse(storage.read(mode))}catch{}
  return Object.assign(fresh(),data)
 }
-let s=load()
+let s=load();promote()
 function outfit(){
  const chosen=cast[s.costume||storage.read('costume')]
  return available(chosen)?chosen:cast.captain
 }
 let hero=outfit()
-function save(){storage.write(mode,JSON.stringify(s))}
+function save(){storage.write(mode,JSON.stringify(s,(_,v)=>typeof v==='bigint'?String(v):v))}
 window.addEventListener('pagehide',save)
 setInterval(save,2000)
 function enableAudio(){
@@ -96,13 +101,13 @@ function hit(t){
  particles.push({x:t.x,y:t.y-60,start:time,crit,n:won?4**ranks()[2]*lineMultiplier(s.island,0)*priceOf(s.island)*bonus()*(crit?3:1):0})
  if(!won)return
  const n=particles.at(-1).n
- s.gold+=n;history.push({t:time,n})
+ s.gold+=s.independent?BigInt(Math.floor(n)):n;history.push({t:time,n})
  t.dead=1.95;t.hp=s.island?4:2
 }
 let cooldown=.65,attack=0,pending=[]
 function tick(dt){
  time+=dt;if(!s.space)move(dt)
- s.gold+=passive()*dt;automate(dt);stellarUpdate(dt)
+ deposit(dt);automate(dt);stellarUpdate(dt)
  if(s.space)return
  for(const t of lands[s.island])t.dead=Math.max(0,t.dead-dt)
  cooldown=Math.max(0,cooldown-dt);attack=Math.max(0,attack-dt)
@@ -157,13 +162,14 @@ function travel(i){
 function buy(key){
  const a=actions().find(v=>v.k===key)
  if(!a||a.done)return
+ if(key==='fleet')return deploy()
  if(key==='authorize'){
   s.authorize=+!s.authorize;save();refresh()
   return toast(s.authorize?'达到自给标准后自动出航':'已取消授权')
  }
- if(s.gold+1e-6<a.cost)return toast('还差 '+fmt(Math.ceil(a.cost-s.gold))+' 金币 · '+a.desc)
+ if(s.gold<a.cost)return toast('还差 '+fmt(Math.ceil(a.cost-Number(s.gold)))+' 金币 · '+a.desc)
  if(key==='colony')return newSector(a.cost)
- s.gold=Math.max(0,s.gold-a.cost);s[key]=(s[key]||0)+1;if(key==='point')s.ranks=[1,0,0];save();tone(880,.2)
+ debit(a.cost);s[key]=(s[key]||0)+1;if(key==='point')s.ranks=[1,0,0];save();tone(880,.2)
  toast(a.title.split(' ')[0]+' · '+a.desc)
  if(gates.includes(key))travel(gates.indexOf(key))
  if(key==='workers'&&s.workers===1)toast('第一位工人加入！停手也有收入了')
@@ -180,7 +186,7 @@ function refresh(){
  growthUI()
  const list=actions(),next=nextProject()||list.find(a=>!a.done)
  const html=list.map(a=>{
-  const ok=s.gold+1e-6>=a.cost
+  const ok=s.gold>=a.cost
   const price=a.k==='point'?'1 点':icon(10)+fmt(a.cost)
   return '<button data-key="'+a.k+'" class="'+(!a.done&&ok?'ready':'')+'" '+(a.done?'disabled':'')+'>'+icon(a.icon)+'<b>'+a.title+'<small>'+a.desc+'</small></b><em class="'+(a.done?'done':'')+'">'+(a.done?'✓':price)+'</em></button>'
  }).join('')
@@ -188,12 +194,13 @@ function refresh(){
  const amount=fmt(s.gold)
  if(lastGold!==amount){$('#gold').textContent=amount;lastGold=amount}
  const recent=history.reduce((sum,h)=>sum+h.n,0)/Math.min(5,Math.max(1,time))
- $('#rate').textContent='+'+fmt(recent+passive())+'/秒'
+ $('#rate').textContent='+'+totalDisplay(recent)+'/秒'
  $('#place').style.left=($('#wallet').offsetWidth+34)+'px'
- $('#wallet').title='工人自动 +'+fmt(passive())+'/秒 · 个人近 5 秒平均 +'+recent.toFixed(1)+'/秒'
+ $('#wallet').title='工人自动 +'+totalDisplay()+'/秒 · 个人近 5 秒平均 +'+recent.toFixed(1)+'/秒'
  $('#place b').textContent=s.space?'星图':regions[s.island]
  const availableGold=next?.k==='authorize'?Math.min(s.gold,s.local):s.gold
- const pct=next?.cost?Math.min(1,availableGold/next.cost):1
+ const pct=!next?.cost||availableGold>=next.cost?1:next.k==='fleet'?
+  Number(availableGold*10000n/next.cost)/10000:Number(availableGold)/next.cost
  currentGoal=next?.k||'map'
  $('#goalTitle').textContent=next?(pct>=1?'立即购买 · ':'')+next.title:(s.point?'群岛海图':'海图 · 前往矿石岛')
  $('#cost').textContent=next?.cost?fmt(availableGold)+' / '+fmt(next.cost):next?'1 文明点':'查看海图'
@@ -315,7 +322,7 @@ function finish(){
 }
 function pause(){
  if(modal.open){modal.close();return}
- show('已暂停','<p>小岛纪元 · 海峡两岸</p><p>自动收益 +'+fmt(passive())+'/秒</p>',[['继续游戏',()=>{},'primary'],['查看海图',map],['设置',options]])
+ show('已暂停','<p>小岛纪元 · 海峡两岸</p><p>自动收益 +'+totalDisplay()+'/秒</p>',[['继续游戏',()=>{},'primary'],['查看海图',map],['设置',options]])
 }
 function options(){
  const other=mode==='demo'?'标准':'快速'
@@ -326,6 +333,7 @@ function options(){
  ['重置当前进度',()=>show('重置此存档？','<p>当前模式的金币和升级将被清除。</p>',[['取消',options],['确认重置',()=>{s=fresh();save();location.reload()},'danger']]),'danger'],
  ['继续',()=>{},'primary']])
 }
+$('#fleet').onclick=()=>{s.autoFleet=!s.autoFleet;save();refresh()}
 $('#options').onclick=options;$('#pause').onclick=pause;$('#place').onclick=map
 $('#rows').onclick=e=>{const key=e.target.closest('button')?.dataset.key;if(key)buy(key)}
 $('#goal').onclick=()=>currentGoal==='map'?map():buy(currentGoal)

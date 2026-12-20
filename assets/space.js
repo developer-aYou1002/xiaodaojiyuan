@@ -9,7 +9,8 @@ function skyRate(){
  return base*bonus()+colonyRate()
 }
 function spaceGoal(){
- if(!s.colony||s.independent)return
+ if(s.independent)return expansion()
+ if(!s.colony)return
  return {k:'authorize',title:s.authorize?'远征筹备中':'授权自主远征',desc:'只由当地生产供资',icon:28,cost:missionCost()}
 }
 function missionCost(){return (s.sector===1?2.4:1)*1.2e32/(mode==='demo'?8:1)}
@@ -19,7 +20,7 @@ function stellarUpdate(dt){
  if(!s.authorize||Math.min(s.local,s.gold)<missionCost())return
  s.gold-=missionCost()
  s.independent=1;s.authorize=0;s.space=true
- save();homecoming()
+ promote();save();homecoming()
 }
 function homecoming(){
  tone(659,.5)
@@ -74,5 +75,6 @@ function drawSky(){
   if(!s.independent)skyText(1120,632,'独立造船 '+Math.min(100,Math.floor(100*s.local/missionCost()))+'%')
  }
  skyText(790,145,s.independent?'自主航行 · 星海纪元':s.colony?'星际纪元':'轨道纪元')
+ if(s.independent)constellation()
  ctx.restore()
 }
