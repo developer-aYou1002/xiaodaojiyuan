@@ -92,7 +92,7 @@ function move(dt){
  if(destination&&!inside(x,y))destination=null
 }
 function targets(){
- return lands[s.island].filter(t=>!t.dead&&dist(t)<=radius()).sort((a,b)=>dist(a)-dist(b)||a.hp-b.hp).slice(0,1+s.range)
+ return lands[s.island].filter(t=>!t.dead&&dist(t)<=radius()).sort((a,b)=>Number(b===tide.target)-Number(a===tide.target)||dist(a)-dist(b)||a.hp-b.hp).slice(0,1+s.range)
 }
 function hit(t){
  t.hp-=1+s.power;t.hit=time
@@ -100,7 +100,8 @@ function hit(t){
  const crit=s.prism&&Math.random()<.1
  particles.push({x:t.x,y:t.y-60,start:time,crit,n:won?4**ranks()[2]*lineMultiplier(s.island,0)*priceOf(s.island)*bonus()*(crit?3:1):0})
  if(!won)return
- const n=particles.at(-1).n
+ const item=particles.at(-1)
+ const n=item.n+=collectBeacon(t,item.n)
  s.gold+=s.independent?BigInt(Math.floor(n)):n;history.push({t:time,n})
  t.dead=1.95;t.hp=s.island?4:2
 }
@@ -110,9 +111,10 @@ function tick(dt){
  deposit(dt);automate(dt);stellarUpdate(dt)
  if(s.space)return
  for(const t of lands[s.island])t.dead=Math.max(0,t.dead-dt)
+ beaconStep()
  cooldown=Math.max(0,cooldown-dt);attack=Math.max(0,attack-dt)
  if(pending.length&&attack<=.21){
-  pending.forEach(hit)
+  pending.forEach(hit);beaconStep()
   tone(pending.some(t=>t.dead)?760:170)
   pending=[]
  }
@@ -156,6 +158,7 @@ function travel(i){
  if(i&&!s[gates[i]])return
  s.space=false
  if(i===s.island){zoom=1;save();return}
+ startTide()
  s.island=i;s.x=465;s.y=492;zoom=1;particles=[];history.length=0
  attack=0;pending=[];cooldown=.5;destination=null;keys.clear();save()
  toast(i?'抵达'+regions[i]+' · 旧岛仍在生产':'欢迎回到弯月湾')
@@ -184,7 +187,7 @@ function icon(n){
 }
 let currentGoal='',lastRows='',lastGold=''
 function refresh(){
- growthUI()
+ growthUI();tideUI()
  const list=actions(),next=nextProject()||list.find(a=>!a.done)
  const html=list.map(a=>{
   const ok=s.gold>=a.cost
@@ -302,7 +305,7 @@ function draw(){
  const jobs=[[669,457],[464,362],[928,365]]
  jobs.slice(0,producers(s.island)).forEach(([x,y],i)=>objs.push({x,y,person:i+1}))
  objs.sort((a,b)=>a.y-b.y).forEach(o=>o.person===undefined?resource(o):actor(o.x,o.y,o.person))
- effects();ctx.restore()
+ effects();drawTide();ctx.restore()
 }
 function show(title,text,buttons){
  keys.clear();destination=null
@@ -342,12 +345,16 @@ function options(){
  ['重置当前进度',()=>show('重置此存档？','<p>当前模式的金币和升级将被清除。</p>',[['取消',options],['确认重置',()=>{s=fresh();zoom=1;save();location.reload()},'danger']]),'danger'],
  ['继续',()=>{},'primary']])
 }
+$('#tide').onclick=()=>{
+ const t=tide.target
+ if(t){destination={x:t.x,y:t.y};keys.clear()}
+}
 $('#skip').onclick=skipShot
 $('#fleet').onclick=()=>{s.autoFleet=!s.autoFleet;save();refresh()}
 $('#options').onclick=options;$('#pause').onclick=pause;$('#place').onclick=map
 $('#rows').onclick=e=>{const key=e.target.closest('button')?.dataset.key;if(key)buy(key)}
 $('#goal').onclick=()=>currentGoal==='map'?map():buy(currentGoal)
-$('#speed').onclick=e=>{speed=speed===4?1:speed*2;e.currentTarget.textContent=speed+'×'}
+$('#speed').onclick=e=>{const remaining=(tide.deadline-time)/speed;speed=speed===4?1:speed*2;tide.deadline=time+remaining*speed;e.currentTarget.textContent=speed+'×'}
 $('#fold').onclick=()=>{$('#rows').hidden=!$('#rows').hidden;$('#fold span').textContent=$('#rows').hidden?'⌄':'⌃'}
 const arrows={arrowleft:'a',arrowright:'d',arrowup:'w',arrowdown:'s'}
 function key(e){
