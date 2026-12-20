@@ -20,7 +20,8 @@ function load(){
 }
 let s=load()
 function outfit(){
- return storage.read('costume')==='keeper'?cast.keeper:cast.captain
+ const chosen=cast[s.costume||storage.read('costume')]
+ return available(chosen)?chosen:cast.captain
 }
 let hero=outfit()
 function save(){storage.write(mode,JSON.stringify(s))}
@@ -302,7 +303,7 @@ function pause(){
 function options(){
  const other=mode==='demo'?'标准':'快速'
  show('小岛纪元 · 设置','<p>WASD / 方向键 / 点击地面移动，靠近资源自动采集<br>滚轮缩放，空格暂停，点击岛名查看海图</p><p>当前为'+(mode==='demo'?'快速试玩 · 价格约为标准的 1/8':'标准价格')+'<br>两种模式自动分别存档，退出后停止生产。</p>',[
- ['换装 · '+hero.name,()=>{storage.write('costume',hero===cast.captain?'keeper':'captain');hero=outfit();toast(hero.name)}],
+ ['换装 · '+hero.name,wardrobe],
  ['音效 '+(sound?'开':'关'),()=>{sound=!sound;storage.write('sound',sound?'on':'off');enableAudio();options()}],
  ['切换到'+other,()=>{save();storage.write('mode',mode==='demo'?'standard':'demo');location.reload()}],
  ['重置当前进度',()=>show('重置此存档？','<p>当前模式的金币和升级将被清除。</p>',[['取消',options],['确认重置',()=>{s=fresh();save();location.reload()},'danger']]),'danger'],

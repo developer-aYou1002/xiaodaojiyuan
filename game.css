@@ -49,3 +49,9 @@ dialog button.danger{color:#ffb8a6}
 dialog button:disabled{opacity:.5;cursor:default}
 dialog img{width:240px;display:block;margin-bottom:8px;border-radius:4px}
 dialog small{color:#ffe398;font-size:18px}
+dialog button:has(canvas){width:29%;font-size:19px;padding:6px}
+dialog button canvas{margin:auto;cursor:inherit}
+dialog button:disabled:has(canvas){opacity:.76}
+dialog button:disabled canvas{filter:grayscale(.85)}
+dialog button:has(canvas) small{font-size:15px}
+dialog.panel{max-height:94vh;overflow:auto}
