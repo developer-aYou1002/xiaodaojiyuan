@@ -24,7 +24,7 @@ final class Game: NSObject, NSApplicationDelegate, WKNavigationDelegate {
         let folder = Bundle.main.resourceURL!.appendingPathComponent("game")
         web.loadFileURL(folder.appendingPathComponent("index.html"), allowingReadAccessTo: folder)
         if testing {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 20) { exit(2) }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 40) { exit(2) }
         } else {
             app.activate(ignoringOtherApps: true)
         }
@@ -40,18 +40,21 @@ final class Game: NSObject, NSApplicationDelegate, WKNavigationDelegate {
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         guard testing else { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
-            let check = """
-            (()=>{
-              if(!pictures.every(i=>i.naturalWidth>0) || time<=0) return false;
-              const before=s.x;
-              window.dispatchEvent(new KeyboardEvent('keydown',{key:'d'}));
-              tick(.05);keys.clear();save();pause();
-              return modal.open && s.x>before && load().x===s.x && !!document.querySelector('#rows button')
-            })()
-            """
-            webView.evaluateJavaScript(check) { result, error in
-                print("WebKit 自检", result ?? "未通过", error as Any)
-                exit((result as? Bool) == true ? 0 : 1)
+            let url = Bundle.main.url(forResource: "verify", withExtension: "js")!
+            let check = try! String(contentsOf: url, encoding: .utf8)
+            webView.takeSnapshot(with: nil) { shot, _ in
+                guard let image = shot, image.size.width > 0,
+                      let data = image.tiffRepresentation,
+                      let bitmap = NSBitmapImageRep(data: data),
+                      let png = bitmap.representation(using: .png, properties: [:]),
+                      png.count > 50000 else { exit(3) }
+                if let path = ProcessInfo.processInfo.environment["ISLAND_PREVIEW"] {
+                    try? png.write(to: URL(fileURLWithPath: path))
+                }
+                webView.evaluateJavaScript(check) { result, error in
+                    print("WebKit 自检", result ?? "未通过", error as Any)
+                    exit((result as? String)?.hasPrefix("全程通过") == true ? 0 : 1)
+                }
             }
         }
     }

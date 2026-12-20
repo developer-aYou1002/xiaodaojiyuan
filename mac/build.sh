@@ -6,6 +6,7 @@ trap 'rm -rf "$tmp"' EXIT
 dest="$tmp/小岛纪元.app"
 res="$dest/Contents/Resources"
 mkdir -p "$res/game" "$dest/Contents/MacOS"
+cp mac/verify.js "$res/"
 cp -R assets index.html game.css game.js "$res/game/"
 mkdir "$tmp/Icon.iconset"
 for pixels in 16 32 128 256 512; do
