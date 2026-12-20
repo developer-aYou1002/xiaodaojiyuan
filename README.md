@@ -86,3 +86,11 @@
 - 无人制造、首次入轨、归航、远征第 23 和 56 次有独立演出。可点击跳过，也可在设置里关闭自动运镜。航海日志允许重看已达成的镜头，回放不会改变位置和进度。[查看银河组网](试玩截图/银河组网.png)
 - 离开或隐藏游戏后按实际时间 1 倍结算自动生产，上限 8 小时。离开至少 30 秒且有收益时显示[港口账单](试玩截图/港口账单.png)，短时间收益直接入账。殖民地本地产量同步计入自给进度。离线期间不进行采集、投资或远征，已授权的自动操作在恢复游戏后继续。
 - 旧存档首次载入时没有离开时间，无法补算此前收益。快速与标准模式各自计时。使用本机时钟，建议同一存档只开一个窗口。
+
+## Windows 桌面应用
+
+Windows 10/11 x64 版使用 Microsoft Edge WebView2。在安装 Node.js 和 Go 1.26.1 的环境中运行 `node windows/build.cjs`，生成 `小岛纪元-Windows-x64.exe`。可以从 macOS 交叉编译。构建脚本会更新单文件试玩版，检查 Windows GUI 格式和嵌入内容。
+
+将 EXE 放到任意本地目录，双击启动。若提示缺少运行时，安装 [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) 后再启动。程序未签名。
+
+游戏资源和独立浏览器配置保存在 `%LOCALAPPDATA%\Xiaodaojiyuan`。升级只需关闭游戏并替换 EXE。请保留 Profile 目录，删除它会清除 Windows 版存档。Mac、普通浏览器和 Windows 版的存档各自独立。
