@@ -59,3 +59,9 @@ dialog button canvas[width="220"]{width:100%;border-radius:5px}
 .world{background-image:var(--world)}
 #rows{max-height:665px;overflow:auto}
 #rows button{font-size:19px}
+#growth{position:absolute;right:18px;bottom:18px}
+#growth button{position:relative;margin:5px;padding:9px 13px;font-size:19px;color:#ffde8a}
+#rows button:disabled{cursor:default}
+#rows b{font-size:18px}
+#rows em{font-size:16px}
+#rows button:disabled small{display:none}

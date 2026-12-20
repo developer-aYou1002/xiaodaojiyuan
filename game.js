@@ -62,10 +62,10 @@ function inside(x,y){
 }
 const dist=p=>Math.hypot(s.x-p.x,s.y-p.y)
 const radius=()=>s.range?118:86
-const bonus=()=>(s.point?2:1)*(s.mint?5:1)
+const bonus=()=>(2**ranks()[0])*(s.mint?5:1)
 function autoRate(island){
  const units=[(1+s.eff)*(1+s.camp),1,3,4,6,10][island]
- return producers(island)*units*priceOf(island)*(1+s.drill)*bonus()*(s.powerGrid?3:1)*(s.prism?1.2:1)
+ return lineMultiplier(island,0)*lineMultiplier(island,1)*2.5**ranks()[1]*producers(island)*units*priceOf(island)*(1+s.drill)*bonus()*(s.powerGrid?3:1)*(s.prism?1.2:1)
 }
 const passive=()=>regions.reduce((n,_,i)=>n+autoRate(i),0)
 const history=[]
@@ -93,7 +93,7 @@ function hit(t){
  t.hp-=1+s.power;t.hit=time
  const won=t.hp<=0
  const crit=s.prism&&Math.random()<.1
- particles.push({x:t.x,y:t.y-60,start:time,crit,n:won?priceOf(s.island)*bonus()*(crit?3:1):0})
+ particles.push({x:t.x,y:t.y-60,start:time,crit,n:won?4**ranks()[2]*lineMultiplier(s.island,0)*priceOf(s.island)*bonus()*(crit?3:1):0})
  if(!won)return
  const n=particles.at(-1).n
  s.gold+=n;history.push({t:time,n})
@@ -102,7 +102,7 @@ function hit(t){
 let cooldown=.65,attack=0,pending=[]
 function tick(dt){
  time+=dt;move(dt)
- s.gold+=passive()*dt
+ s.gold+=passive()*dt;automate(dt)
  for(const t of lands[s.island])t.dead=Math.max(0,t.dead-dt)
  cooldown=Math.max(0,cooldown-dt);attack=Math.max(0,attack-dt)
  if(pending.length&&attack<=.21){
@@ -156,7 +156,7 @@ function buy(key){
  const a=actions().find(v=>v.k===key)
  if(!a||a.done)return
  if(s.gold+1e-6<a.cost)return toast('还差 '+Math.ceil(a.cost-s.gold)+' 金币 · '+a.desc)
- s.gold=Math.max(0,s.gold-a.cost);s[key]=(s[key]||0)+1;save();tone(880,.2)
+ s.gold=Math.max(0,s.gold-a.cost);s[key]=(s[key]||0)+1;if(key==='point')s.ranks=[1,0,0];save();tone(880,.2)
  toast(a.title.split(' ')[0]+' · '+a.desc)
  if(gates.includes(key))travel(gates.indexOf(key))
  if(key==='workers'&&s.workers===1)toast('第一位工人加入！停手也有收入了')
@@ -169,7 +169,8 @@ function icon(n){
 }
 let currentGoal='',lastRows='',lastGold=''
 function refresh(){
- const list=actions(),next=list.find(a=>!a.done)
+ growthUI()
+ const list=actions(),next=nextProject()||list.find(a=>!a.done)
  const html=list.map(a=>{
   const ok=s.gold+1e-6>=a.cost
   const price=a.k==='point'?'1 点':icon(10)+fmt(a.cost)
