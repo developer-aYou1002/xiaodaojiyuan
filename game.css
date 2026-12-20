@@ -1,0 +1,51 @@
+*{box-sizing:border-box;user-select:none}
+body{margin:0;background:#03192c;color:#fff6da;overflow:hidden;font:700 22px/1.3 "PingFang SC","Microsoft Yahei",sans-serif}
+#stage{position:absolute;left:50%;top:50%;width:1672px;height:941px;transform-origin:center;overflow:hidden}
+canvas{display:block;cursor:crosshair;touch-action:none}
+button{color:inherit;font:inherit;cursor:pointer;border:none;background:none;padding:0}
+button:hover{filter:brightness(1.25)}
+button:active{translate:0 2px}
+button:focus-visible{outline:3px solid white}
+.panel{position:absolute;border:3px solid #f5ca68;border-radius:12px;box-shadow:0 0 0 3px #14212c, inset 0 0 0 3px #654922, inset 0 6px #345674,0 5px 0 2px #081a28a6;background:linear-gradient(120deg,#12344d 0%,#061b2c 85%);text-shadow:1px 2px #06172b;color:#fff5d8}
+#tools,#wallet,#place{position:absolute;display:flex;gap:13px;align-items:center;height:54px;top:18px}
+#wallet{left:18px;padding:0 14px 0 6px;font-size:28px;gap:6px;font-variant-numeric:tabular-nums}
+#rate{border-left:2px solid #7791a0;padding-left:13px;margin-left:9px;color:#9bff8f;font-size:23px}
+#place{left:290px;padding:0 15px;gap:9px}
+#place span{font-size:30px}
+#tools{right:20px}
+#tools button{position:relative;min-width:54px;height:54px;font-size:27px}
+#tools #speed{font-size:22px}
+#options{font-size:34px!important}
+.icon{display:inline-block;flex:none;width:46px;height:46px;background:url("assets/sprites.png") 0 0/400% 400%}
+.coin{background-position:66.666% 66.666%}
+#upgrades{right:20px;top:49%;transform:translateY(-50%);width:248px;padding:7px}
+#fold{width:100%;font-size:25px;height:48px;color:#ffdd89;position:relative}
+#fold span{position:absolute;right:10px;top:10px}
+#rows button{display:flex;align-items:center;text-align:left;gap:8px;border-top:2px solid #a28d5b;padding:8px 3px;width:100%;min-height:64px;font-size:20px}
+#rows button.ready{background:linear-gradient(90deg,#16575380,#32774377)}
+#rows b{flex:1}
+small{display:block;font-size:16px;color:#bbced3;margin-top:3px}
+#rows em{font:700 18px Arial;color:#ffe497;text-shadow:1px 1px #201300;display:flex;align-items:center;gap:3px}
+#rows em .icon{width:24px;height:24px}
+#rows .ready em{color:#abff8b}
+#rows em.done{color:#9cff95;font-size:24px}
+#goal{left:20px;bottom:20px;min-width:295px;text-align:left;padding:13px 17px;display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px 14px}
+#goalTitle{grid-column:1/-1;font-size:23px}
+#goalTitle:before{content:"◆";color:#ffc34c;margin-right:10px}
+.track{width:144px;background:#020e20;height:17px;border-radius:6px;border:2px solid #efc767;padding:1px}
+.track div{height:100%;background:linear-gradient(#fff292,#ffb531)}
+#cost{font-size:18px;color:#ffe39c}
+#goal.ready{box-shadow:0 0 0 3px #12202e,0 0 20px #feeb78;background:#21553c}
+#hint,#toast{position:absolute;left:50%;translate:-50% 0;pointer-events:none}
+#hint{bottom:25px;font-size:19px;background:#021d32cd;padding:9px 19px;border-radius:10px;color:#fff}
+#toast{top:84px;opacity:0;transition:opacity .2s;padding:12px 22px}
+dialog.panel{margin:auto;padding:30px 36px;min-width:510px;max-width:690px;text-align:center;font-size:22px;line-height:1.55}
+dialog::backdrop{background:#01142699}
+dialog h2{margin:0 0 16px;color:#ffd16b;font-size:32px}
+dialog p{margin:11px auto;color:#dfeced;font-weight:500}
+dialog button{border:2px solid #dbb565;border-radius:7px;padding:10px 19px;margin:9px 6px 0;background:#174263}
+dialog button.primary{background:#317343}
+dialog button.danger{color:#ffb8a6}
+dialog button:disabled{opacity:.5;cursor:default}
+dialog img{width:240px;display:block;margin-bottom:8px;border-radius:4px}
+dialog small{color:#ffe398;font-size:18px}

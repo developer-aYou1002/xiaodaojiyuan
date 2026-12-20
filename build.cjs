@@ -1,0 +1,15 @@
+// 把本地资源内嵌到单个 HTML，便于离线试玩。
+const fs = require('node:fs')
+process.chdir(__dirname)
+const read = path => fs.readFileSync(path, 'utf8')
+const images = ['forest','mine','sprites'].map(name =>
+  'data:image/png;base64,'+fs.readFileSync('assets/'+name+'.png').toString('base64'))
+const js = read('game.js')
+  .replace("['forest','mine','sprites'].map",()=>JSON.stringify(images)+'.map')
+  .replace("i.src='assets/'+name+'.png'",'i.src=name')
+const html = read('index.html')
+  .replace('<link rel="stylesheet" href="game.css">',()=>'<style>'+read('game.css')+'</style>')
+  .replace('<script src="game.js"></script>',()=>'<script>'+js+'</script>')
+  .replace('</head>',()=>'<style>.icon{background-image:var(--atlas)}</style></head>')
+  .replace('const storage=',"document.documentElement.style.setProperty('--atlas','url('+pictures[2].src+')');\nconst storage=")
+fs.writeFileSync('小岛纪元-试玩版.html',html)

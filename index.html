@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>小岛纪元 · 海峡两岸</title>
+<link rel="stylesheet" href="game.css"></head>
+<body><main id="stage">
+<canvas id="scene" width="1672" height="941" aria-label="弯月湾，使用方向键或点击地面移动"></canvas>
+<div id="wallet" class="panel"><i class="icon coin"></i><b id="gold">0</b><span id="rate">+0/秒</span></div>
+<button id="place" class="panel" title="查看海图"><span>🏝️</span> <b>森林岛</b></button>
+<div id="tools"><button id="speed" class="panel">1×</button><button id="pause" class="panel" title="暂停 · 空格">Ⅱ</button><button id="options" class="panel" title="设置与玩法">⚙︎</button></div>
+<aside class="panel" id="upgrades"><button id="fold">✦　升级　✦ <span>⌃</span></button><div id="rows"></div></aside>
+<button class="panel" id="goal"><div id="goalTitle"></div><div class="track"><div></div></div><div id="cost"></div></button>
+<div id="hint">WASD 或点击移动　·　靠近树木自动挥斧</div>
+<div id="toast" class="panel"></div>
+<dialog class="panel" id="modal"></dialog>
+</main><script src="game.js"></script></body></html>
